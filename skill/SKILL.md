@@ -21,6 +21,7 @@ Make the recap with one command. The command reads the local Claude Code logs an
 5. Read `recap.json` in the output folder. Do not read the log files yourself.
 6. Tell the person the path of `index.html` and of the `cards` folder. Give the minutes, the tokens, the estimated spend, the active days, and the AI type from `recap.json`.
 7. If the person asks to see the cards first, run the same command with `--demo`. It reads no log.
+8. Give the person a short caption for `13-summary.png`, with the minutes, the tokens, the commits, and the AI type. End it with `Make yours at github.com/woosal1337/ai-recap`.
 
 ## Rules
 

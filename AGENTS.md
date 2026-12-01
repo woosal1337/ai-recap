@@ -1,5 +1,7 @@
 # Agent guidance
 
+To make a recap for a person, obey the section "For AI agents" in `README.md`. The rest of this file is for changes to the code.
+
 Read `README.md`, `PROJECT.json`, and `docs/quality.md` before a change.
 This file owns the guidance for every coding agent. `CLAUDE.md` imports it. Keep client files free of duplicate rules.
 

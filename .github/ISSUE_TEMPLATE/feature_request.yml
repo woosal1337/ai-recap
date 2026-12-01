@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest a change to the project.
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What do you want to see or do that the project does not support?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: The change
+      description: Describe the change that solves the problem.
+    validations:
+      required: true
