@@ -9,19 +9,28 @@ The checks `spec`, `secrets`, `format`, `source-comments`, `lint`, `markdown`, `
 | Gate | Command |
 | --- | --- |
 | Spec | `openspec validate --all --strict` with OpenSpec 2.0.0, through `npx` |
-| Format | `ruff format --check tools` with Ruff 0.17.4, through `uvx` |
-| Lint | `ruff check tools` with Ruff 0.17.4, through `uvx` |
-| Types | `mypy tools` with mypy 2.4.1, through `uvx` |
+| Format | `ruff format --check tools airecap tests` with Ruff 0.17.4, through `uvx` |
+| Lint | `ruff check tools airecap tests` with Ruff 0.17.4, through `uvx` |
+| Types | `mypy tools airecap` with mypy 2.4.1, through `uvx` |
 | Markdown | `markdownlint-cli2` 0.24.1 with `.markdownlint-cli2.jsonc`, through `npx` |
-| Unused code | `vulture tools` with vulture 2.16, through `uvx` |
+| Unused code | `vulture tools airecap` with vulture 2.16, through `uvx` |
 | Source comments | `python3 tools/check-source-comments.py` |
-| Tests | `python3 -m unittest discover -s tools/tests` |
+| Tests | `python3 -m unittest discover -s tests -t .` for the product |
+| Tool tests | `python3 -m unittest discover -s tools/tests` for the foundation tools, under the ID `tools-test` |
 | Commits | `python3 tools/check-commits.py` |
 | Secrets | `python3 tools/check-secrets.py`, with gitleaks 8.30.1 |
 
 A project that starts from this template replaces `format`, `lint`, `types`, `unused`, and `test` with the commands of its stack. With a predefined stack, the new-project command does that, and it keeps the commands above under IDs that start with `tools-`. Install the same toolchain in the `Prepare the selected toolchain` step of `.github/workflows/checks.yml`.
 
 [The code standards](standards.md) list the default tools for each language, and sample checks for common stacks.
+
+## Product check
+
+Run the recap on real logs after a change to a reader, the numbers, or the cards. Then look at each PNG card.
+
+```bash
+python3 -m airecap --year 2026 --out /tmp/ai-recap-check
+```
 
 ## Enforcement
 
