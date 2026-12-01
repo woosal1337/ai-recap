@@ -5,7 +5,7 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-from . import cards, claude_code, png, recap
+from . import cards, claude_code, git, png, recap
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
@@ -39,6 +39,11 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--chrome", help="the path of a Chrome or Chromium binary for the PNG cards"
     )
+    parser.add_argument(
+        "--no-git",
+        action="store_true",
+        help="skip the local git history of the repos where AI worked",
+    )
     return parser.parse_args(argv)
 
 
@@ -53,7 +58,12 @@ def main(argv: list[str]) -> int:
     out: Path = options.out or Path(f"ai-recap-{options.year}")
     print(f"Reading {claude_code.NAME} logs in {options.source} ...", file=sys.stderr)
     replies = claude_code.read(options.source, datetime(options.year, 1, 1).timestamp())
-    data = recap.build(replies, options.year, options.show_projects)
+    commits = (
+        []
+        if options.no_git
+        else git.read({reply.cwd for reply in replies}, options.year)
+    )
+    data = recap.build(replies, options.year, options.show_projects, commits=commits)
     if not data["replies"]:
         print(f"No {claude_code.NAME} replies in {options.year}.", file=sys.stderr)
         return 1

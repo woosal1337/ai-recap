@@ -1,6 +1,6 @@
 ---
 name: ai-recap
-description: Make a local year-in-review of the person's Claude Code use from the logs in ~/.claude, as one HTML page and twelve 9:16 PNG share cards. Use it when the person asks to "make my AI recap", wants their year with AI, or asks for yearly AI usage stats, spend, or tokens as share cards. Runs on this machine only.
+description: Make a local year-in-review of the person's Claude Code use from the logs in ~/.claude, and from the local git history of the repos where AI worked, as one HTML page and thirteen 9:16 PNG share cards. Use it when the person asks to "make my AI recap", wants their year with AI, or asks for yearly AI usage stats, spend, or tokens as share cards. Runs on this machine only.
 ---
 
 # AI recap

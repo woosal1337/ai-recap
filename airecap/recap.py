@@ -6,6 +6,7 @@ from statistics import median
 
 from . import prices
 from .claude_code import EDIT_TOOLS, NAME, Reply
+from .git import Commit
 
 GAP_SECONDS = 600
 NIGHT_HOURS = {22, 23, 0, 1, 2, 3, 4}
@@ -132,8 +133,54 @@ def archetype(traits: dict[str, float]) -> dict[str, object]:
     return {"key": key, "name": name, "line": line, "traits": traits, "limits": limits}
 
 
+def shipped(
+    commits: list[Commit], year: int, ai_days: set[date], zone: tzinfo | None
+) -> dict[str, object] | None:
+    local = [(commit, commit.time.astimezone(zone)) for commit in commits]
+    chosen = [(commit, moment) for commit, moment in local if moment.year == year]
+    if not chosen:
+        return None
+    days = Counter(moment.date() for _, moment in chosen)
+    months = Counter(moment.month for _, moment in chosen)
+    weekdays = Counter(moment.weekday() for _, moment in chosen)
+    weeks = [0] * 53
+    for _, moment in chosen:
+        weeks[min((moment.date() - date(year, 1, 1)).days // 7, 52)] += 1
+    covered = [
+        moment.date()
+        for _, moment in chosen
+        if ai_days and min(ai_days) <= moment.date() <= max(ai_days)
+    ]
+    return {
+        "commits": len(chosen),
+        "repos": len({commit.repo for commit, _ in chosen}),
+        "added": sum(commit.added for commit, _ in chosen),
+        "removed": sum(commit.removed for commit, _ in chosen),
+        "active_days": len(days),
+        "longest_streak": longest_streak(set(days)),
+        "best_month": months.most_common(1)[0][0],
+        "best_weekday": weekdays.most_common(1)[0][0],
+        "weeks": weeks,
+        "ai_weeks": [
+            any(
+                date(year, 1, 1) + timedelta(days=week * 7 + offset) in ai_days
+                for offset in range(7)
+            )
+            for week in range(53)
+        ],
+        "ai_day_share": sum(1 for day in covered if day in ai_days) / len(covered)
+        if covered
+        else 0.0,
+        "ai_coauthored": sum(1 for commit, _ in chosen if commit.ai_coauthor),
+    }
+
+
 def build(
-    replies: list[Reply], year: int, show_projects: bool, zone: tzinfo | None = None
+    replies: list[Reply],
+    year: int,
+    show_projects: bool,
+    zone: tzinfo | None = None,
+    commits: list[Commit] | None = None,
 ) -> dict[str, object]:
     local = [(reply, reply.time.astimezone(zone)) for reply in replies]
     chosen = [(reply, moment) for reply, moment in local if moment.year == year]
@@ -235,4 +282,5 @@ def build(
         "tools": ranked(tools, sum(tools.values())),
         "languages": ranked(languages, sum(languages.values())),
         "archetype": archetype(traits),
+        "git": shipped(commits or [], year, set(days), zone),
     }

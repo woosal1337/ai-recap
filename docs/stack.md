@@ -32,7 +32,8 @@ Each screenshot uses a new temporary profile and these flags: `--headless=new`, 
 | `airecap/claude_code.py` | The Claude Code reader: parse, dedupe, merge |
 | `airecap/prices.py` | The dated price table and the cost formula |
 | `airecap/recap.py` | The yearly numbers, the top-5 lists, and the AI type |
-| `airecap/cards.py` and `airecap/cards.css` | The 12 cards and the HTML page |
+| `airecap/git.py` | The local git reader |
+| `airecap/cards.py` and `airecap/cards.css` | The 13 cards and the HTML page |
 | `airecap/png.py` | The Chrome lookup and the screenshots |
 | `airecap/__main__.py` | The command line |
 | `skill/` | The Claude Code skill. `skill/airecap` links to the package. |

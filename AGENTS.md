@@ -5,7 +5,7 @@ This file owns the guidance for every coding agent. `CLAUDE.md` imports it. Keep
 
 ## Product contract
 
-ai-recap makes a year-in-review of a person's AI coding tool use from the local logs on their own machine. It writes one HTML page, `recap.json`, and twelve 1080 by 1920 PNG cards. A person runs it with one command, or through the Claude Code skill in `skill/`.
+ai-recap makes a year-in-review of a person's AI coding tool use from the local logs on their own machine. It writes one HTML page, `recap.json`, and thirteen 1080 by 1920 PNG cards. A person runs it with one command, or through the Claude Code skill in `skill/`.
 
 Limits it must never cross:
 
@@ -20,13 +20,14 @@ Limits it must never cross:
 | Module | Owns |
 | --- | --- |
 | `airecap/claude_code.py` | Reads `~/.claude/projects/**/*.jsonl` and gives one `Reply` for each unique API reply |
+| `airecap/git.py` | Reads the local git history of the repos where AI worked and gives one `Commit` for each commit of the person |
 | `airecap/prices.py` | The dated price table and the cost of one reply |
 | `airecap/recap.py` | Turns replies into the yearly numbers, the top-5 lists, and the AI type, as plain JSON data |
-| `airecap/cards.py`, `airecap/cards.css` | Turns the JSON data into the 12 cards and the HTML page |
+| `airecap/cards.py`, `airecap/cards.css` | Turns the JSON data into the 13 cards and the HTML page |
 | `airecap/png.py` | Finds a local Chrome and writes one PNG for each card |
 | `airecap/__main__.py` | The command line |
 
-Data flows one way: reader, then `recap.build`, then `cards.build`, then `png.render`. Only the reader opens log files. A new tool gets its own reader that gives the same `Reply` records. [The data sources](docs/data-sources.md) and [the cards](docs/cards.md) hold the formats and the rules.
+Data flows one way: reader, then `recap.build`, then `cards.build`, then `png.render`. Only the readers open log files and run `git`. A new tool gets its own reader that gives the same `Reply` records. [The data sources](docs/data-sources.md) and [the cards](docs/cards.md) hold the formats and the rules.
 
 <!-- BEGIN:foundation -->
 ## Workflow

@@ -1,12 +1,13 @@
 # ai-recap
 
 A year-in-review of your AI coding tool use, made on your own machine from your own logs.
-It writes one HTML page and twelve 9:16 PNG cards that you can share. `ai-recap` is a working name.
+It writes one HTML page and thirteen 9:16 PNG cards that you can share. `ai-recap` is a working name.
 
 ## Features
 
 - Reads the Claude Code logs in `~/.claude/projects`. Makes no network call.
-- Twelve cards in a fixed order: time, tokens, estimated spend, active days, peak hour, top model, projects, top tool, top language, your AI type, and a summary.
+- Thirteen cards in a fixed order: time, tokens, estimated spend, active days, peak hour, top model, projects, shipped commits, top tool, top language, your AI type, and a summary.
+- Reads your local git history in the repos where AI worked: commits, lines, and how many landed on AI days.
 - The same layout for everyone, so two recaps are easy to compare.
 - Project names are hidden unless you turn them on. No prompt text, file content, or path goes on a card.
 - A Claude Code skill: say "make my AI recap".
@@ -29,6 +30,7 @@ Open `ai-recap-2026/index.html`. The share cards are in `ai-recap-2026/cards/`.
 | `--no-png` | Write the HTML page and `recap.json` only. |
 | `--chrome PATH` | The Chrome or Chromium binary for the PNG cards. |
 | `--source FOLDER` | Another Claude Code projects folder. |
+| `--no-git` | Skip the local git history. |
 
 To use the skill, link the `skill` folder into your skills folder:
 

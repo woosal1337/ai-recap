@@ -74,6 +74,8 @@ def shoot(chrome: str, page: Path, target: Path) -> None:
 
 def render(chrome: str, pages: dict[str, str], folder: Path) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
+    for stale in folder.glob("[0-9][0-9]-*.png"):
+        stale.unlink()
     with tempfile.TemporaryDirectory() as scratch:
         jobs = []
         for slug, markup in pages.items():

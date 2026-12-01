@@ -1,6 +1,6 @@
 # Cards
 
-The recap is a fixed set of 12 cards. Each card is 1080 by 1920 pixels, the 9:16 story size.
+The recap is a fixed set of 13 cards. Each card is 1080 by 1920 pixels, the 9:16 story size.
 Every person gets the same cards in the same order, with the same layout. Two shared recaps are thus easy to compare.
 
 ## What the music recaps do
@@ -47,10 +47,11 @@ Sources:
 | 06 | Peak hour | The busiest hour | Night share, a bar chart of 24 hours |
 | 07 | Top model | The model with the most replies | Top 5 models by share of replies |
 | 08 | Projects | Number of projects | Top 5 projects, names hidden by default |
-| 09 | Top tool | The tool with the most calls | Top 5 tools by share of calls |
-| 10 | Top language | The language with the most edits | Top 5 languages by share of file edits |
-| 11 | AI type | The type name | Five trait meters with the line for each type |
-| 12 | Summary | The type name | Ten numbers in a fixed grid |
+| 09 | Shipped | Your commits in the repos where AI worked | Commits per week, AI weeks bright, lines added and removed, best month and day |
+| 10 | Top tool | The tool with the most calls | Top 5 tools by share of calls |
+| 11 | Top language | The language with the most edits | Top 5 languages by share of file edits |
+| 12 | AI type | The type name | Five trait meters with the line for each type |
+| 13 | Summary | The type name | Ten numbers in a fixed grid |
 
 An empty value shows a dash. A card never moves or drops out. When some replies use a model without a price, the spend card says how many.
 
@@ -70,6 +71,9 @@ An empty value shows a dash. A card never moves or drops out. When some replies 
 | Project | The last part of `cwd`, with `.claude/worktrees/...` removed |
 | Language | The file extension of each `Edit`, `MultiEdit`, `Write`, and `NotebookEdit` call. An extension without a known language counts as "Other". |
 | Tool | Each `tool_use` name. All MCP tools count as one group, "MCP tools". |
+| Commit | A non-merge commit of the year in a repo where AI worked, with an author email from the `user.email` settings of those repos. One commit counts one time, also when it is on many branches. |
+| AI-day share | Commits on days with an AI reply, divided by the commits made between the first and the last day of the AI logs |
+| AI co-author | A commit with a `Co-authored-by` trailer that names Claude, Anthropic, Copilot, Cursor, Codex, OpenAI, Gemini, Devin, or Aider |
 
 ## AI type
 
@@ -135,3 +139,4 @@ Charts follow one rule set:
 - MCP tool names are grouped, because a server name can show a private service.
 - An unknown model ID shows as "Other model", and an unknown file extension as "Other", because either can hold a private name.
 - `recap.json` follows the same rules as the cards.
+- The git step reads only local repositories, with `git log`. It keeps counts and dates. It never keeps a repo name, an email, a file path, or a commit message. `--no-git` skips it.

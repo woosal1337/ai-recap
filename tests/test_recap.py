@@ -1,12 +1,15 @@
 import contextlib
 import io
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from datetime import UTC
 from pathlib import Path
+from unittest import mock
 
-from airecap import cards, claude_code, prices, recap
+from airecap import cards, claude_code, git, prices, recap
 from airecap.__main__ import main
 
 SECRETS = ("SECRET-PROMPT", "SECRET-ANSWER", "SECRET-FILE", "secret-project")
@@ -240,10 +243,11 @@ class BuildTest(unittest.TestCase):
             "steady",
         )
 
-    def test_makes_twelve_cards(self) -> None:
+    def test_makes_thirteen_cards(self) -> None:
         pages = cards.build(recap.build(self.replies(), 2026, False, UTC))
-        self.assertEqual([slug for slug, _ in pages][-1], "12-summary")
-        self.assertEqual(len(pages), 12)
+        self.assertEqual([slug for slug, _ in pages][-1], "13-summary")
+        self.assertEqual(len(pages), 13)
+        self.assertIn("No commits of yours", dict(pages)["09-shipped"])
 
     def test_folds_unknown_models_and_extensions(self) -> None:
         self.assertEqual(recap.model_name("claude-opus-5-5[1m]"), "Opus 5.5")
@@ -268,6 +272,81 @@ class BuildTest(unittest.TestCase):
     def test_compact_numbers(self) -> None:
         shown = [cards.compact(n) for n in (999, 100_000, 150e6, 999_950, 32.6e9)]
         self.assertEqual(shown, ["999", "100K", "150M", "1M", "32.6B"])
+
+
+class GitTest(unittest.TestCase):
+    def test_parses_log_records(self) -> None:
+        output = (
+            "\0aaa\t1772000000\tClaude <noreply@anthropic.com>\n\n10\t2\tsrc/a.py\n-\t-\tlogo.png\n3\t1\tsrc/{b.ts => c.ts}\n"
+            "\0bbb\t1772003600\t\n\n1\t0\tREADME.md\n"
+        )
+        first, second = git.parse(output, "repo")
+        self.assertEqual((first.added, first.removed, first.ai_coauthor), (13, 3, True))
+        self.assertFalse(second.ai_coauthor)
+
+    def test_reads_own_commits_and_ties_them_to_ai_days(self) -> None:
+        clean = {
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith("GIT_")
+        }
+        clean |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        with (
+            mock.patch.dict(os.environ, clean, clear=True),
+            tempfile.TemporaryDirectory() as folder,
+        ):
+            repo = Path(folder) / "secret-project"
+            repo.mkdir()
+
+            def call(*args: str, stamp: str = "") -> None:
+                env = (
+                    {"GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+                    if stamp
+                    else {}
+                )
+                subprocess.run(
+                    ["git", "-C", str(repo), *args],
+                    check=True,
+                    capture_output=True,
+                    env={**os.environ, **env},
+                )
+
+            call("init", "-q")
+            call("config", "user.email", "dev@example.com")
+            call("config", "user.name", "Dev")
+            (repo / "a.py").write_text("print(1)\n")
+            call("add", "a.py")
+            call(
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "-m",
+                "one",
+                stamp="2026-03-02T10:00:00+00:00",
+            )
+            call(
+                "-c",
+                "user.email=other@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "two",
+                stamp="2026-03-03T10:00:00+00:00",
+            )
+            commits = git.read({str(repo / "")}, 2026)
+            line = assistant("m1", "2026-03-02T09:00:00Z")
+            replies = [
+                reply for reply in [claude_code.parse(line)] if reply is not None
+            ]
+            data = recap.build(replies, 2026, False, UTC, commits)
+        self.assertEqual(len(commits), 1)
+        self.assertEqual(data["git"]["commits"], 1)
+        self.assertEqual(data["git"]["ai_day_share"], 1.0)
+        self.assertNotIn("secret-project", json.dumps(data))
 
 
 class PrivacyTest(unittest.TestCase):

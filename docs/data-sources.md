@@ -51,6 +51,25 @@ Claude Code removes old transcripts. The `cleanupPeriodDays` setting in `~/.clau
 On one test machine the oldest log was from 2026-10-15, so its 2026 recap covers 15 Oct to 1 Dec.
 The cover card shows the months that hold logs, so a reader sees the gap.
 
+## Local git
+
+The recap also reads the git history of the repos where AI worked. It makes no network call.
+
+1. Take each distinct `cwd` of the Claude Code replies.
+2. Find its repository with `git rev-parse --git-common-dir --show-toplevel`. Worktrees of one repository count as one.
+3. Collect the `user.email` values of these repositories. These are the author emails of the person.
+4. Run `git log --all --no-merges --numstat` for the year and these authors, in each repository.
+5. Count each commit hash one time.
+
+| Field | Use |
+| --- | --- |
+| `%H` | The commit hash, for the dedupe only |
+| `%at` | The author time, in local time for the year, the week, the month, and the weekday |
+| `Co-authored-by` trailers | True when one names an AI tool. The names are not kept. |
+| `--numstat` | Lines added and removed. Binary files count 0. |
+
+The git step does not read GitHub. Stars, pull requests, reviews, and a rank against other developers need the GitHub API, so they are not in the recap.
+
 ## Cost
 
 The cost is an estimate. It multiplies the token counts by the public API list prices.

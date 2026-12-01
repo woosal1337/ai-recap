@@ -1,5 +1,6 @@
 import html
 import json
+from collections.abc import Sequence
 from datetime import date, timedelta
 from math import ceil, cos, pi, sin, sqrt
 from pathlib import Path
@@ -45,6 +46,7 @@ THEMES = {
     "hours": ("#0f1433", "#ffd36b", "#c1c6e8"),
     "models": ("#2b1334", "#e6a0ff", "#dcc3e5"),
     "projects": ("#1c2832", "#90d0ff", "#c3d3dd"),
+    "shipped": ("#33111f", "#ff7aa8", "#ecc0cf"),
     "tools": ("#31190a", "#ffb56d", "#ebcaae"),
     "languages": ("#0b2b3c", "#78d6ff", "#b9d8e6"),
     "summary": ("#111214", "#ffbe5c", "#c9c6bf"),
@@ -76,6 +78,7 @@ ICONS = {
     "folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     "terminal": '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M13 15h4"/>',
     "doc": '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
+    "commit": '<circle cx="12" cy="12" r="3.5"/><path d="M3 12h5.5M15.5 12H21"/>',
     "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
 }
 
@@ -195,10 +198,16 @@ def year_ring(
     return svg("".join(marks))
 
 
-def columns(values: list[float], labels: str, peak_label: str, theme: Theme) -> str:
+def columns(
+    values: list[float],
+    labels: Sequence[str],
+    peak_label: str,
+    theme: Theme,
+    marks: list[bool] | None = None,
+) -> str:
     _, accent, tint = theme
     left, right, base, top = 72, 1008, 880, 240
-    gap = 20 if len(values) <= 7 else 12
+    gap = 20 if len(values) <= 7 else 12 if len(values) <= 12 else 5
     width = (right - left - gap * (len(values) - 1)) / len(values)
     most = max(values, default=0) or 1
     peak = values.index(max(values)) if any(values) else -1
@@ -206,11 +215,8 @@ def columns(values: list[float], labels: str, peak_label: str, theme: Theme) -> 
     for index, value in enumerate(values):
         height = max((base - top) * value / most, 8)
         x = left + index * (width + gap)
-        fill = (
-            f'fill="{accent}"'
-            if index == peak
-            else f'fill="{tint}" fill-opacity="0.26"'
-        )
+        lit = marks[index] if marks is not None else index == peak
+        fill = f'fill="{accent}"' if lit else f'fill="{tint}" fill-opacity="0.26"'
         parts.append(
             f'<rect x="{x:.1f}" y="{base - height:.1f}" width="{width:.1f}" height="{height:.1f}" '
             f'rx="{min(width / 2, 16):.1f}" {fill}/>'
@@ -615,6 +621,35 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     language, language_share = top(languages)
     project, project_share = top(projects)
     kind_theme = TYPE_THEMES.get(kind["key"], TYPE_THEMES["steady"])
+    commits: dict[str, Any] | None = recap.get("git")
+    if commits:
+        week_labels = [""] * 53
+        for month in range(12):
+            week_labels[
+                min((date(year, month + 1, 1) - date(year, 1, 1)).days // 7, 52)
+            ] = MONTH_LETTERS[month]
+        shipped_story = (
+            f"You shipped {icon('commit')}<b>{commits['commits']:,} commits</b> in <b>{commits['repos']} repos</b>. "
+            f"<b>{commits['ai_day_share']:.0%}</b> of them landed on days you worked with AI."
+        )
+        shipped_visual = columns(
+            [float(value) for value in commits["weeks"]],
+            week_labels,
+            f"{max(commits['weeks'])}",
+            THEMES["shipped"],
+            commits["ai_weeks"],
+        )
+        coauthored = commits["ai_coauthored"]
+        shipped_note = (
+            f"+{compact(commits['added'])} and −{compact(commits['removed'])} lines. "
+            f"Best month: {MONTHS[commits['best_month'] - 1]}. Best day: {WEEKDAYS[commits['best_weekday']]}. "
+            + (f"{coauthored:,} commits name an AI co-author. " if coauthored else "")
+            + "The share counts the days your AI logs cover. Bright weeks had AI work."
+        )
+    else:
+        shipped_story = "No commits of yours turned up in the repos where AI worked."
+        shipped_visual = ""
+        shipped_note = "The recap reads only your local git history."
     sections: list[tuple[str, Theme, str, str, str, str]] = [
         (
             "cover",
@@ -716,6 +751,14 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             else "Names hidden. Run with --show-projects to show them.",
         ),
         (
+            "shipped",
+            THEMES["shipped"],
+            "Shipped",
+            shipped_story,
+            shipped_visual,
+            shipped_note,
+        ),
+        (
             "tools",
             THEMES["tools"],
             "Top tool",
@@ -754,10 +797,10 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                     ("coin", THEMES["spend"][1], "Est. spend", spend),
                     ("calendar", THEMES["days"][1], "Active days", f"{len(days)}"),
                     (
-                        "folder",
-                        THEMES["projects"][1],
-                        "Sessions",
-                        f"{recap['sessions']:,}",
+                        "commit",
+                        THEMES["shipped"][1],
+                        "Commits",
+                        f"{commits['commits']:,}" if commits else DASH,
                     ),
                     ("flame", THEMES["days"][1], "Longest streak", f"{streak} days"),
                     ("chip", THEMES["models"][1], "Top model", model),
