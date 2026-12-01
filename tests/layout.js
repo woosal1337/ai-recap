@@ -1,6 +1,7 @@
 const failures = [];
 const pen = document.createElement("canvas").getContext("2d");
 const tolerance = 0.5;
+const clearance = 24;
 
 const describe = (element) => {
   const kind = element.getAttribute("class")?.split(" ")[0];
@@ -74,17 +75,17 @@ for (const card of document.querySelectorAll(".card")) {
 
   const copy = card.querySelector(".copy").getBoundingClientRect();
   for (const element of card.querySelectorAll(
-    ".visual svg *:not(g), .visual .word, .visual .tile",
+    ".visual svg *:not(g), .visual .word, .visual .tile, .visual .rank",
   )) {
     const rect = element.getBoundingClientRect();
     const overlaps =
       rect.width > 0 &&
-      opaqueTop(element, rect) < copy.bottom &&
+      opaqueTop(element, rect) < copy.bottom + clearance &&
       rect.bottom > copy.top &&
       rect.left < copy.right &&
       rect.right > copy.left;
     if (overlaps) {
-      report(element, "overlaps the text");
+      report(element, "comes within 24 px of the text");
     }
   }
 }

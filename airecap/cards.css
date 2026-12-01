@@ -201,6 +201,10 @@ body {
   background: #f85149;
 }
 
+.squares i.none {
+  background: #30363d;
+}
+
 .visual {
   position: relative;
   display: flex;
@@ -216,6 +220,69 @@ body {
   justify-content: center;
 }
 
+.card-hours .visual {
+  padding-bottom: 96px;
+}
+
+.ranks {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(5, 1fr);
+  margin: 72px 76px 112px;
+}
+
+.rank {
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  min-width: 0;
+}
+
+.rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.rank .name {
+  overflow: hidden;
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rank .share {
+  flex: none;
+  font-size: 48px;
+  font-weight: 600;
+}
+
+.rank.lead .name {
+  color: #fff;
+}
+
+.track {
+  height: 40px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--tint) 14%, transparent);
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--tint) 50%, transparent);
+}
+
+.rank.lead .track i {
+  background: var(--accent);
+}
+
 .art {
   display: block;
   flex: none;
@@ -229,13 +296,12 @@ body {
 }
 
 .stack {
-  position: absolute;
-  left: 76px;
-  right: 76px;
-  bottom: 110px;
   display: flex;
+  flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: 8px;
+  margin: 72px 76px 112px;
 }
 
 .word {

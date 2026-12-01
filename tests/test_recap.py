@@ -248,6 +248,9 @@ class BuildTest(unittest.TestCase):
         self.assertEqual([slug for slug, _ in pages][-1], "13-summary")
         self.assertEqual(len(pages), 13)
         self.assertIn("No commits of yours", dict(pages)["09-shipped"])
+        self.assertIn(
+            f"<small>Best month</small><b>{cards.DASH}</b>", dict(pages)["09-shipped"]
+        )
 
     def test_folds_unknown_models_and_extensions(self) -> None:
         self.assertEqual(recap.model_name("claude-opus-5-5[1m]"), "Opus 5.5")

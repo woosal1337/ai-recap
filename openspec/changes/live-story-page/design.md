@@ -26,7 +26,7 @@ Rules for every card, checked by a test:
 1. No element reaches outside the card.
 2. No text is under 32 px.
 3. The middle of each inline icon tile is within 2 px of the middle of the capital letters of its line.
-4. The text block and the opaque part of the visual do not overlap.
+4. The text block and the opaque part of the visual do not overlap, and keep at least 24 px apart.
 5. The rules hold for three data sets: a full year, a sparse year, and a year with three replies.
 
 The test opens each card in headless Chrome with `--dump-dom`. A small script in the test page measures the rules and writes the result into the page. The test skips when no Chrome exists, and it prints that it skipped.
@@ -41,6 +41,14 @@ The first run of the test on the old cards found these failures, for each demo s
 | Overlap | None. The Shipped peak label overlapped the text only after the chips moved into the text block, and the fix lowered the weekly chart. |
 
 The test stays in the same commit as the card fixes, because the commit hook runs every test.
+
+The review of the fixed cards found more to improve:
+
+- Peak hour: the dial is centered on its drawn area, in the free zone above a bottom margin of 96 px.
+- Top model and Top tool: the ranked list is HTML with five equal rows that fill the free zone, with larger names and thicker bars.
+- Top language: the word stack is centered in the free zone, and a word is never larger than the word above it.
+- Shipped: the card keeps its chips and its chart without commits, with a dash for each missing value. The diff stat shows at least one square of each color when both counts are above zero.
+- A recap of one day shows one date, not a range.
 
 ## Part 2: the page
 

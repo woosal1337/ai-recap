@@ -2,7 +2,7 @@ import html
 import json
 from collections.abc import Sequence
 from datetime import date, timedelta
-from math import ceil, cos, pi, sin, sqrt
+from math import ceil, cos, floor, pi, sin, sqrt
 from pathlib import Path
 from typing import Any
 
@@ -156,10 +156,10 @@ def lead(name: str, value: str) -> str:
     return f'<span class="val">{icon(name)}<b>{value}</b></span>'
 
 
-def svg(body: str, height: int = 1000, fade: bool = False) -> str:
+def svg(body: str, height: int = 1000, fade: bool = False, top: int = 0) -> str:
     kind = "art fade" if fade else "art"
     return (
-        f'<svg class="{kind}" viewBox="0 0 1080 {height}" width="1080" '
+        f'<svg class="{kind}" viewBox="0 {top} 1080 {height}" width="1080" '
         f'height="{height}">{body}</svg>'
     )
 
@@ -402,21 +402,24 @@ def calendar(
 
 def dial(hours: list[int], theme: Theme) -> str:
     _, accent, tint = theme
-    cx, cy, inner, span = 540, 466, 160, 270
+    cx, cy, inner, span = 540, 520, 170, 300
     most = max(hours, default=0) or 1
     peak = hours.index(max(hours)) if any(hours) else -1
     parts = [
         f'<circle cx="{cx}" cy="{cy}" r="{inner - 20}" fill="{tint}" fill-opacity="0.06"/>'
     ]
+    ends: list[float] = [cy - inner, cy + inner]
     for hour, value in enumerate(hours):
         color = (
             f'stroke="{accent}"'
             if hour == peak
             else f'stroke="{tint}" stroke-opacity="0.32"'
         )
+        angle = 2 * pi * (hour + 0.5) / 24
         reach = inner + 18 + span * value / most
+        ends += [cy - reach * cos(angle) - 15, cy - reach * cos(angle) + 15]
         parts.append(
-            f'<line {ray(cx, cy, 2 * pi * (hour + 0.5) / 24, inner, reach)} {color} stroke-width="30" stroke-linecap="round"/>'
+            f'<line {ray(cx, cy, angle, inner, reach)} {color} stroke-width="30" stroke-linecap="round"/>'
         )
     for hour in (0, 6, 12, 18):
         angle = 2 * pi * hour / 24
@@ -431,38 +434,19 @@ def dial(hours: list[int], theme: Theme) -> str:
                 'text-anchor="middle" fill-opacity="0.75"',
             )
         )
-    return svg("".join(parts), 932)
+    top, bottom = floor(min(ends)), ceil(max(ends))
+    return svg("".join(parts), bottom - top, top=top)
 
 
-def big_rows(items: list[dict[str, Any]], theme: Theme) -> str:
-    _, accent, tint = theme
-    parts = []
-    for index, item in enumerate(items):
-        y = 150 + index * 150
-        share = float(item["share"])
-        parts.append(
-            text(
-                72,
-                y,
-                clip(str(item["name"]), 24),
-                60,
-                "#fff" if index == 0 else tint,
-                'font-weight="700" letter-spacing="-1"',
-            )
-        )
-        parts.append(
-            text(
-                1008, y, percent(share), 44, tint, 'text-anchor="end" font-weight="600"'
-            )
-        )
-        parts.append(
-            f'<rect x="72" y="{y + 30}" width="936" height="26" rx="13" fill="{tint}" fill-opacity="0.14"/>'
-        )
-        fill = f'fill="{accent}"' if index == 0 else f'fill="{tint}" fill-opacity="0.5"'
-        parts.append(
-            f'<rect x="72" y="{y + 30}" width="{max(936 * share, 26):.1f}" height="26" rx="13" {fill}/>'
-        )
-    return svg("".join(parts))
+def ranks(items: list[dict[str, Any]]) -> str:
+    rows = "".join(
+        f'<div class="rank{" lead" if index == 0 else ""}"><div class="rank-head">'
+        f'<span class="name">{esc(item["name"])}</span>'
+        f'<span class="share">{percent(float(item["share"]))}</span></div>'
+        f'<div class="track"><i style="width:{max(float(item["share"]) * 100, 2):.1f}%"></i></div></div>'
+        for index, item in enumerate(items)
+    )
+    return f'<div class="ranks">{rows}</div>'
 
 
 def slices(items: list[tuple[str, float]], box: Box) -> list[tuple[str, float, Box]]:
@@ -528,10 +512,12 @@ def type_stack(items: list[dict[str, Any]]) -> str:
         return ""
     lead = float(items[0]["share"]) or 1
     lines = []
+    size = 210.0
     for index, item in enumerate(items):
         name = str(item["name"])
         size = max(
             min(
+                size,
                 210 * sqrt(float(item["share"]) / lead),
                 740 / (0.56 * max(len(name), 1)),
             ),
@@ -629,7 +615,11 @@ def chip(label: str, value: str) -> str:
 
 def diff_stat(added: int, removed: int) -> str:
     total = added + removed
-    green = round(5 * added / total) if total else 0
+    green = (
+        min(max(round(5 * added / total), 1 if added else 0), 4 if removed else 5)
+        if total
+        else 0
+    )
     squares = "".join(
         "<i></i>"
         if index < green
@@ -684,7 +674,11 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     replies: int = recap["replies"]
     minutes: int = recap["ai_minutes"]
     streak: int = recap["longest_streak"]
-    span = f"{short_date(first)} – {short_date(last)}"
+    span = (
+        short_date(first)
+        if first == last
+        else f"{short_date(first)} – {short_date(last)}"
+    )
     spend = money(recap["cost"]) if replies > recap["unpriced_replies"] else DASH
     unpriced = (
         f" Replies on a model without a price: {recap['unpriced_replies']:,}. The spend leaves them out."
@@ -698,6 +692,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
         else ""
     )
     night = kind["traits"]["night"]
+    hour_icon = "moon" if night >= 0.35 else "sun"
     novels = tokens["output"] / NOVEL_TOKENS
     novel_count = (
         f"about <b>{many(round(novels), 'novel')}</b>"
@@ -720,40 +715,46 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     project, project_share = top(projects)
     kind_theme = TYPE_THEMES.get(kind["key"], TYPE_THEMES["steady"])
     commits: dict[str, Any] | None = recap.get("git")
-    if commits:
-        ticks = [
+    weeks: list[int] = commits["weeks"] if commits else [0] * 53
+    shipped_visual = columns(
+        [float(value) for value in weeks],
+        (),
+        f"{max(weeks)}",
+        THEMES["shipped"],
+        commits["ai_weeks"] if commits else [False] * 53,
+        [
             ((date(year, month + 1, 1) - date(year, 1, 1)).days / 7, letter)
             for month, letter in enumerate(MONTH_LETTERS)
-        ]
+        ],
+        400,
+    )
+    stats = (
+        (
+            MONTHS[commits["best_month"] - 1],
+            WEEKDAYS[commits["best_weekday"]],
+            f"{commits['ai_coauthored']:,}",
+        )
+        if commits
+        else (DASH, DASH, DASH)
+    )
+    shipped_after = (
+        '<div class="chips">'
+        f"{diff_stat(commits['added'] if commits else 0, commits['removed'] if commits else 0)}"
+        '<div class="stats">'
+        f"{chip('Best month', stats[0])}{chip('Best day', stats[1])}"
+        f"{chip('AI co-authors', stats[2])}</div></div>"
+    )
+    if commits:
         shipped_story = (
             f"You shipped {lead('commit', many(commits['commits'], 'commit'))} in <b>{many(commits['repos'], 'repo')}</b>. "
             f"<b>{commits['ai_day_share']:.0%}</b> of them landed on days you worked with AI."
         )
-        shipped_visual = columns(
-            [float(value) for value in commits["weeks"]],
-            (),
-            f"{max(commits['weeks'])}",
-            THEMES["shipped"],
-            commits["ai_weeks"],
-            ticks,
-            400,
-        )
-        shipped_after = (
-            '<div class="chips">'
-            f"{diff_stat(commits['added'], commits['removed'])}"
-            '<div class="stats">'
-            f"{chip('Best month', MONTHS[commits['best_month'] - 1])}"
-            f"{chip('Best day', WEEKDAYS[commits['best_weekday']])}"
-            f"{chip('AI co-authors', f'{commits["ai_coauthored"]:,}')}"
-            "</div></div>"
-            + remark(
-                "Bright weeks had AI work. The share counts the days your logs cover."
-            )
+        shipped_after += remark(
+            "Bright weeks had AI work. The share counts the days your logs cover."
         )
     else:
         shipped_story = "No commits of yours turned up in the repos where AI worked."
-        shipped_visual = ""
-        shipped_after = remark("The recap reads only your local git history.")
+        shipped_after += remark("The recap reads only your local git history.")
     sections: list[tuple[str, Theme, str, str, str, str]] = [
         (
             "cover",
@@ -826,7 +827,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             THEMES["hours"],
             "Peak hour",
             (
-                f"{lead('moon' if night >= 0.35 else 'sun', peak_hour)} was your busiest hour. "
+                f"{lead(hour_icon, peak_hour)} was your busiest hour. "
                 f"<b>{night:.0%}</b> of your replies came between 22:00 and 05:00."
             ),
             dial(hours, THEMES["hours"]),
@@ -840,7 +841,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                 f"{lead('chip', esc(model))} answered <b>{model_share}</b> of your replies, "
                 f"out of <b>{many(recap['model_count'], 'model')}</b>."
             ),
-            big_rows(models, THEMES["models"]),
+            ranks(models),
             "",
         ),
         (
@@ -872,7 +873,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                 f"{lead('terminal', esc(tool))} led your <b>{many(recap['tool_calls'], 'tool call')}</b>, "
                 f"with <b>{tool_share}</b> of them."
             ),
-            big_rows(tools, THEMES["tools"]),
+            ranks(tools),
             "",
         ),
         (
@@ -912,7 +913,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                     ("chip", THEMES["models"][1], "Top model", model),
                     ("doc", THEMES["languages"][1], "Top language", language),
                     ("terminal", THEMES["tools"][1], "Top tool", tool),
-                    ("moon", THEMES["hours"][1], "Peak hour", peak_hour),
+                    (hour_icon, THEMES["hours"][1], "Peak hour", peak_hour),
                 ]
             ),
             remark(f"From your {recap['source']} logs, {span}. Made on your machine."),

@@ -16,7 +16,7 @@
 - [x] 2.7 Label a project block only when the label fits
 - [x] 2.8 Close the gap on the summary card
 - [x] 2.9 Raise each text to the minimum size
-- [ ] 2.10 Render the 39 demo cards and the real cards, and look at each one at full size
+- [x] 2.10 Render the 39 demo cards and the real cards, and look at each one at full size
 
 ## 3. Live page
 
