@@ -9,7 +9,7 @@ from datetime import UTC
 from pathlib import Path
 from unittest import mock
 
-from airecap import cards, claude_code, git, prices, recap
+from airecap import cards, claude_code, demo, git, prices, recap
 from airecap.__main__ import main
 
 SECRETS = ("SECRET-PROMPT", "SECRET-ANSWER", "SECRET-FILE", "secret-project")
@@ -347,6 +347,37 @@ class GitTest(unittest.TestCase):
         self.assertEqual(data["git"]["commits"], 1)
         self.assertEqual(data["git"]["ai_day_share"], 1.0)
         self.assertNotIn("secret-project", json.dumps(data))
+
+
+class DemoTest(unittest.TestCase):
+    def test_each_size_needs_no_log_folder(self) -> None:
+        replies = {}
+        with tempfile.TemporaryDirectory() as folder:
+            for size in ("full", "sparse", "tiny"):
+                out = Path(folder) / size
+                with (
+                    contextlib.redirect_stdout(io.StringIO()),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    code = main(
+                        [
+                            "--demo",
+                            *([] if size == "full" else [size]),
+                            "--source",
+                            str(Path(folder) / "missing"),
+                            "--out",
+                            str(out),
+                            "--no-png",
+                        ]
+                    )
+                self.assertEqual(code, 0)
+                replies[size] = json.loads((out / "recap.json").read_text())["replies"]
+        self.assertGreater(replies["full"], 1000)
+        self.assertGreater(replies["sparse"], 1000)
+        self.assertEqual(replies["tiny"], 3)
+
+    def test_the_same_seed_gives_the_same_recap(self) -> None:
+        self.assertEqual(demo.make("sparse", 2026), demo.make("sparse", 2026))
 
 
 class PrivacyTest(unittest.TestCase):

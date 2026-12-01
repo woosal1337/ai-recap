@@ -2,10 +2,10 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
-from . import cards, claude_code, git, png, recap
+from . import cards, claude_code, demo, git, png, recap
 
 
 def arguments(argv: list[str]) -> argparse.Namespace:
@@ -44,26 +44,42 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         action="store_true",
         help="skip the local git history of the repos where AI worked",
     )
+    parser.add_argument(
+        "--demo",
+        nargs="?",
+        const="full",
+        choices=demo.SIZES,
+        help="make a recap from built-in data and read no log: full, sparse, or tiny",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str]) -> int:
     options = arguments(argv)
-    if not options.source.is_dir():
+    if not options.demo and not options.source.is_dir():
         print(
             f"No log folder at {options.source}. Give the folder with --source.",
             file=sys.stderr,
         )
         return 1
     out: Path = options.out or Path(f"ai-recap-{options.year}")
-    print(f"Reading {claude_code.NAME} logs in {options.source} ...", file=sys.stderr)
-    replies = claude_code.read(options.source, datetime(options.year, 1, 1).timestamp())
-    commits = (
-        []
-        if options.no_git
-        else git.read({reply.cwd for reply in replies}, options.year)
-    )
-    data = recap.build(replies, options.year, options.show_projects, commits=commits)
+    if options.demo:
+        replies, commits = demo.make(options.demo, options.year)
+        zone = UTC
+    else:
+        print(
+            f"Reading {claude_code.NAME} logs in {options.source} ...", file=sys.stderr
+        )
+        replies = claude_code.read(
+            options.source, datetime(options.year, 1, 1).timestamp()
+        )
+        commits = (
+            []
+            if options.no_git
+            else git.read({reply.cwd for reply in replies}, options.year)
+        )
+        zone = None
+    data = recap.build(replies, options.year, options.show_projects, zone, commits)
     if not data["replies"]:
         print(f"No {claude_code.NAME} replies in {options.year}.", file=sys.stderr)
         return 1
