@@ -1,0 +1,115 @@
+# Cards
+
+The recap is a fixed set of 12 cards. Each card is 1080 by 1920 pixels, the 9:16 story size.
+Every person gets the same cards in the same order, with the same layout. Two shared recaps are thus easy to compare.
+
+## What the music recaps do
+
+Research date: 2026-12-01. The 2026 editions were not out yet.
+
+| Pattern | Spotify Wrapped | Apple Music Replay | YouTube Music Recap |
+| --- | --- | --- | --- |
+| Big number first | Minutes listened | Total minutes, artist count, longest streak | Listening time and longest streak |
+| Top-5 lists | Songs, artists, podcasts | Songs, artists, albums, genres | Songs, then albums |
+| Personality card | 2021 Audio Aura, 2022 sixteen four-letter types, 2023 twelve characters, 2025 Listening Age and Clubs | Discovery, Loyalty, Comebacks (2025) | 2024 alter ego, 14 types in the main YouTube Recap (2025) |
+| Final card | Each story has its own share card | A Highlight Reel video and a dashboard | A final summary graphic |
+| Size | 9:16 stories | 9:16 reel and a web dashboard | 9:16, no crop in Stories |
+
+What worked: the classic stats every year, one share button per card, and a clear "you" label.
+What failed: the 2024 Spotify edition dropped top genres and the personality card, and readers called it boring. The 2025 Listening Age gave people in their 20s an age over 50, and some felt offended.
+
+Rules that follow for this product:
+
+1. Keep the same classic stats every year, so a person can compare years.
+2. Show how each label is scored. The type card shows the numbers behind the type.
+3. Make no judgment about age, identity, or skill.
+4. End with one summary card that holds the main numbers.
+
+Sources:
+
+- <https://newsroom.spotify.com/2025-12-03/2025-wrapped-user-experience/>
+- <https://engineering.atspotify.com/2023/1/whats-a-listening-personality>
+- <https://techcrunch.com/2024/12/04/spotify-users-are-disappointed-by-an-underwhelming-wrapped-this-year>
+- <https://support.apple.com/en-gb/109356>
+- <https://techcrunch.com/2025/12/02/apple-musics-replay-2025-is-here>
+- <https://9to5google.com/2025/11/24/youtube-music-2025-recap/>
+- <https://developers.facebook.com/docs/instagram-platform/sharing-to-stories>
+
+## The sequence
+
+| No. | Card | Hero | Body |
+| --- | --- | --- | --- |
+| 01 | Cover | The year | Active days, sessions, replies. A strip of 12 months that shows which months hold logs. |
+| 02 | Time | Minutes with an agent at work | Hours, the busiest weekday, a weekday bar chart |
+| 03 | Tokens | All tokens | Output tokens as novels, a list of the four token kinds |
+| 04 | Spend | Estimated spend | Spend per month, the price date |
+| 05 | Active days | Days with AI | A calendar of 12 months, longest streak, busiest day |
+| 06 | Peak hour | The busiest hour | Night share, a bar chart of 24 hours |
+| 07 | Top model | The model with the most replies | Top 5 models by share of replies |
+| 08 | Projects | Number of projects | Top 5 projects, names hidden by default |
+| 09 | Top tool | The tool with the most calls | Top 5 tools by share of calls |
+| 10 | Top language | The language with the most edits | Top 5 languages by share of file edits |
+| 11 | AI type | The type name | Five trait meters with the line for each type |
+| 12 | Summary | The type name | Ten numbers in a fixed grid |
+
+An empty value shows a dash. A card never moves or drops out. When some replies use a model without a price, the spend card says how many.
+
+## Metrics
+
+| Metric | Definition |
+| --- | --- |
+| Reply | One unique API reply, after the dedupe in [the data sources](data-sources.md#dedupe) |
+| Minutes with AI | Sort all reply times of the year. Add each gap between two replies that is 10 minutes or less. Parallel agents count one time. |
+| Tokens | Fresh input, cache writes, cache reads, and output |
+| Novels | Output tokens divided by 120,000, which is about 90,000 words |
+| Estimated spend | See [Cost](data-sources.md#cost) |
+| Active day | A local date with one reply or more |
+| Longest streak | The most active days in a row |
+| Peak hour | The local hour with the most replies |
+| Night share | Replies from 22:00 to 04:59, divided by all replies |
+| Project | The last part of `cwd`, with `.claude/worktrees/...` removed |
+| Language | The file extension of each `Edit`, `MultiEdit`, `Write`, and `NotebookEdit` call. An extension without a known language counts as "Other". |
+| Tool | Each `tool_use` name. All MCP tools count as one group, "MCP tools". |
+
+## AI type
+
+Each type has one trait and one line. The score of a type is its trait divided by its line. The type with the highest score wins, if that score is 1 or more. Otherwise the type is The Steady Hand.
+
+| Type | Trait | Line |
+| --- | --- | --- |
+| The Conductor | Share of replies from subagents | 50% |
+| The Night Shift | Night share | 35% |
+| The Weekend Builder | Share of replies on Saturday and Sunday | 35% |
+| The Long Haul | Median active minutes of a main session | 90 minutes |
+| The Scout | Read, Grep, Glob, WebFetch, and WebSearch calls for each edit call | 5 |
+| The Steady Hand | No trait over its line | |
+
+The type card draws each trait on a meter. The white tick is the line, at the middle of the meter.
+
+## Look
+
+The look is our own: a night console. It does not use the colors, shapes, or layout of Spotify, Apple, or YouTube.
+
+- An ink background, `#101216`, with a fine dot grid.
+- One amber accent, `#ffbe5c`, for the kicker, the top item, and two corner brackets.
+- Big sans-serif numbers, with tabular figures. Small monospace labels in capitals.
+- A header with the product name and the card number, such as `03 / 12`. A footer with the source and the dates of the logs.
+- System fonts only. The cards load no font, script, or image from the network.
+
+Charts follow one rule set:
+
+- A bar chart uses emphasis: the peak bar is amber, the other bars are gray.
+- A ranked list uses one bar per row on one baseline. The top row is amber.
+- The calendar uses one amber ramp in four steps. An empty day has a dark fill. A day before the first log has only an outline.
+- No chart has a second axis. No chart uses color as the only label.
+
+The four-step ramp `#6b4510, #9c6512, #d08a1a, #ffbe5c` passes the ordinal checks of the palette validator on `#101216`: monotone lightness, a visible step gap, one hue, and 2.22:1 contrast for the lightest step. Amber against the gray `#5d636d` has a color-blind Delta E of 33.9.
+
+## Privacy
+
+- Everything runs on the machine. The PNG step starts a local headless Chrome with all host names mapped to nothing.
+- A card never shows prompt text, file contents, file paths, or secrets.
+- Project names are hidden by default as "Project 1" to "Project 5". `--show-projects` shows the folder names.
+- MCP tool names are grouped, because a server name can show a private service.
+- An unknown model ID shows as "Other model", and an unknown file extension as "Other", because either can hold a private name.
+- `recap.json` follows the same rules as the cards.

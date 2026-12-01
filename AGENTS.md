@@ -5,11 +5,28 @@ This file owns the guidance for every coding agent. `CLAUDE.md` imports it. Keep
 
 ## Product contract
 
-Describe what the product does, who uses it, and the limits it must never cross.
+ai-recap makes a year-in-review of a person's AI coding tool use from the local logs on their own machine. It writes one HTML page, `recap.json`, and twelve 1080 by 1920 PNG cards. A person runs it with one command, or through the Claude Code skill in `skill/`.
+
+Limits it must never cross:
+
+1. No network call and no upload. The PNG step uses a local headless Chrome with all host names blocked.
+2. No prompt text, file content, file path, or secret in any output.
+3. Project names stay hidden unless the person passes `--show-projects`.
+4. The cards keep one fixed order and layout for every person. A missing value shows a dash. A card never drops out.
+5. The spend is always labeled an estimate, with the date of the price table.
 
 ## Architecture
 
-Describe the modules, the data flow, and the boundaries between them.
+| Module | Owns |
+| --- | --- |
+| `airecap/claude_code.py` | Reads `~/.claude/projects/**/*.jsonl` and gives one `Reply` for each unique API reply |
+| `airecap/prices.py` | The dated price table and the cost of one reply |
+| `airecap/recap.py` | Turns replies into the yearly numbers, the top-5 lists, and the AI type, as plain JSON data |
+| `airecap/cards.py`, `airecap/cards.css` | Turns the JSON data into the 12 cards and the HTML page |
+| `airecap/png.py` | Finds a local Chrome and writes one PNG for each card |
+| `airecap/__main__.py` | The command line |
+
+Data flows one way: reader, then `recap.build`, then `cards.build`, then `png.render`. Only the reader opens log files. A new tool gets its own reader that gives the same `Reply` records. [The data sources](docs/data-sources.md) and [the cards](docs/cards.md) hold the formats and the rules.
 
 <!-- BEGIN:foundation -->
 ## Workflow
