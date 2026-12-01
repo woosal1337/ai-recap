@@ -35,6 +35,11 @@ MONTHS = (
 )
 NOVEL_TOKENS = 120_000
 MOST_SPINES = 1008
+SHELVES = 11
+SPINE_UNITS = tuple(
+    digit * 10.0**power for power in range(-1, 10) for digit in (1, 2, 5)
+)
+FRACTIONS = {0.1: "a tenth of a novel", 0.2: "a fifth of a novel", 0.5: "half a novel"}
 DASH = "—"
 UNITS = ((1e3, "K"), (1e6, "M"), (1e9, "B"), (1e12, "T"))
 THEMES = {
@@ -107,6 +112,20 @@ def compact(number: float) -> str:
     return shown
 
 
+def many(number: int, one: str, other: str = "") -> str:
+    return f"{number:,} {one if number == 1 else other or one + 's'}"
+
+
+def money(value: float) -> str:
+    return f"${value:,.0f}" if value >= 100 else f"${value:,.2f}"
+
+
+def hours_line(minutes: int) -> str:
+    if minutes >= 90:
+        return f"<b>{many(round(minutes / 60), 'hour')}</b>"
+    return "<b>about an hour</b>" if minutes >= 45 else "<b>under an hour</b>"
+
+
 def percent(share: float) -> str:
     return "<1%" if 0 < share < 0.005 else f"{share:.0%}"
 
@@ -133,8 +152,16 @@ def icon(name: str) -> str:
     return f'<span class="ico">{glyph(name)}</span>'
 
 
-def svg(body: str) -> str:
-    return f'<svg class="art" viewBox="0 0 1080 1000" width="1080" height="1000">{body}</svg>'
+def lead(name: str, value: str) -> str:
+    return f'<span class="val">{icon(name)}<b>{value}</b></span>'
+
+
+def svg(body: str, height: int = 1000, fade: bool = False) -> str:
+    kind = "art fade" if fade else "art"
+    return (
+        f'<svg class="{kind}" viewBox="0 0 1080 {height}" width="1080" '
+        f'height="{height}">{body}</svg>'
+    )
 
 
 def text(x: float, y: float, words: str, size: int, fill: str, extra: str = "") -> str:
@@ -152,7 +179,7 @@ def year_ring(
     year: int, days: dict[str, int], first: str | None, last: str | None, theme: Theme
 ) -> str:
     _, accent, tint = theme
-    cx, cy, inner, span = 540, 540, 220, 290
+    cx, cy, inner, span = 540, 470, 200, 230
     peak = max(days.values(), default=0) or 1
     start = date(year, 1, 1)
     total = (date(year + 1, 1, 1) - start).days
@@ -174,13 +201,13 @@ def year_ring(
         )
     for month in range(12):
         angle = 2 * pi * (month + 0.5) / 12
-        x, y = cx + (inner - 44) * sin(angle), cy - (inner - 44) * cos(angle) + 10
+        x, y = cx + (inner - 46) * sin(angle), cy - (inner - 46) * cos(angle) + 11
         marks.append(
             text(
                 x,
                 y,
                 MONTH_LETTERS[month],
-                28,
+                32,
                 tint,
                 'text-anchor="middle" fill-opacity="0.6"',
             )
@@ -195,7 +222,18 @@ def year_ring(
             'text-anchor="middle" font-weight="800" letter-spacing="-3"',
         )
     )
-    return svg("".join(marks))
+    return svg("".join(marks), 940)
+
+
+def bar(x: float, width: float, base: float, height: float, fill: str) -> str:
+    top, radius = base - height, min(width / 2, 16, height)
+    return (
+        f'<path d="M{x:.1f},{base:.1f}V{top + radius:.1f}'
+        f"A{radius:.1f},{radius:.1f} 0 0 1 {x + radius:.1f},{top:.1f}"
+        f"H{x + width - radius:.1f}"
+        f"A{radius:.1f},{radius:.1f} 0 0 1 {x + width:.1f},{top + radius:.1f}"
+        f'V{base:.1f}Z" {fill}/>'
+    )
 
 
 def columns(
@@ -204,9 +242,11 @@ def columns(
     peak_label: str,
     theme: Theme,
     marks: list[bool] | None = None,
+    ticks: list[tuple[float, str]] | None = None,
+    top: int = 240,
 ) -> str:
     _, accent, tint = theme
-    left, right, base, top = 72, 1008, 880, 240
+    left, right, base = 72, 1008, 880
     gap = 20 if len(values) <= 7 else 12 if len(values) <= 12 else 5
     width = (right - left - gap * (len(values) - 1)) / len(values)
     most = max(values, default=0) or 1
@@ -217,24 +257,23 @@ def columns(
         x = left + index * (width + gap)
         lit = marks[index] if marks is not None else index == peak
         fill = f'fill="{accent}"' if lit else f'fill="{tint}" fill-opacity="0.26"'
-        parts.append(
-            f'<rect x="{x:.1f}" y="{base - height:.1f}" width="{width:.1f}" height="{height:.1f}" '
-            f'rx="{min(width / 2, 16):.1f}" {fill}/>'
-        )
-        parts.append(
-            text(
-                x + width / 2,
-                base + 56,
-                labels[index],
-                32,
-                tint,
-                'text-anchor="middle" fill-opacity="0.75"',
-            )
-        )
-        if index == peak:
+        parts.append(bar(x, width, base, height, fill))
+        if ticks is None:
             parts.append(
                 text(
                     x + width / 2,
+                    base + 56,
+                    labels[index],
+                    32,
+                    tint,
+                    'text-anchor="middle" fill-opacity="0.75"',
+                )
+            )
+        if index == peak:
+            half = len(peak_label) * 0.3 * 44
+            parts.append(
+                text(
+                    min(max(x + width / 2, left + half), right - half),
                     base - height - 26,
                     peak_label,
                     44,
@@ -242,32 +281,58 @@ def columns(
                     'text-anchor="middle" font-weight="700"',
                 )
             )
-    return svg("".join(parts))
+    for position, label in ticks or []:
+        parts.append(
+            text(
+                left + position * (width + gap),
+                base + 56,
+                label,
+                32,
+                tint,
+                'fill-opacity="0.75"',
+            )
+        )
+    return svg("".join(parts), fade=True)
 
 
-def book_wall(novels: int, theme: Theme) -> tuple[str, int]:
+def spine_unit(novels: float) -> float:
+    return next(unit for unit in SPINE_UNITS if novels / unit <= MOST_SPINES)
+
+
+def book_wall(novels: float, theme: Theme) -> str:
     _, accent, tint = theme
-    per = max(1, ceil(novels / MOST_SPINES))
-    spines = ceil(novels / per)
-    count, width, gap, shelf, top = 84, 8, 3, 66, 110
-    left = (1080 - (count * (width + gap) - gap)) / 2
+    spines = ceil(novels / spine_unit(novels))
+    count = max(ceil(spines / SHELVES), 40)
+    rows = ceil(spines / count)
+    pitch, shelf = 936 / count, 66
+    top = 190 + (SHELVES - rows) * shelf
+    width = pitch * 0.72
     shades = ((accent, 1.0), (accent, 0.62), (tint, 0.5))
     parts = []
     for index in range(spines):
         row, column = divmod(index, count)
         height = 38 + (index * 37) % 13
         color, opacity = shades[(index * 7) % 3]
-        x = left + column * (width + gap)
+        x = 72 + column * pitch + (pitch - width) / 2
         y = top + row * shelf + 52 - height
         parts.append(
-            f'<rect x="{x:.1f}" y="{y}" width="{width}" height="{height}" rx="2" fill="{color}" fill-opacity="{opacity}"/>'
+            f'<rect x="{x:.1f}" y="{y}" width="{width:.1f}" height="{height}" rx="2" fill="{color}" fill-opacity="{opacity}"/>'
         )
-    for row in range(ceil(spines / count)):
+    for row in range(rows):
         y = top + row * shelf + 56
         parts.append(
-            f'<rect x="{left - 8:.1f}" y="{y}" width="{1080 - 2 * left + 16:.1f}" height="3" fill="{tint}" fill-opacity="0.22"/>'
+            f'<rect x="64" y="{y}" width="952" height="3" fill="{tint}" fill-opacity="0.22"/>'
         )
-    return svg("".join(parts)), per
+    return svg("".join(parts), fade=True)
+
+
+def spine_note(novels: float) -> str:
+    unit = spine_unit(novels)
+    if unit in FRACTIONS:
+        return f"One spine is {FRACTIONS[unit]} of 90,000 words."
+    if unit == 1:
+        return "One spine is one novel of 90,000 words."
+    return f"One spine is {unit:,.0f} novels of 90,000 words."
 
 
 def calendar(
@@ -282,61 +347,62 @@ def calendar(
     )
     begin = date.fromisoformat(first) if first else date(year, 12, 31)
     end = date.fromisoformat(last) if last else date(year, 1, 1)
-    block, cell, step, row_height = 204, 24, 30, 232
+    cell, step, row_height = 27, 31, 268
+    block = 6 * step + cell
     parts = []
     for month in range(12):
-        left = 72 + (month % 4) * (block + 40)
-        top = 50 + (month // 4) * row_height
+        left = 72 + (month % 4) * (block + (936 - 4 * block) / 3)
+        top = 20 + (month // 4) * row_height
         parts.append(
             text(
                 left,
-                top + 26,
+                top + 28,
                 MONTHS[month][:3].upper(),
-                26,
+                32,
                 tint,
-                'fill-opacity="0.75" letter-spacing="3"',
+                'fill-opacity="0.8" letter-spacing="3"',
             )
         )
         day = date(year, month + 1, 1)
         slot = day.weekday()
         while day.month == month + 1:
             x = left + (slot % 7) * step
-            y = top + 44 + (slot // 7) * step
+            y = top + 46 + (slot // 7) * step
             count = days.get(day.isoformat(), 0)
             if day < begin or day > end:
                 style = (
-                    f'fill="none" stroke="{tint}" stroke-opacity="0.2" stroke-width="2"'
+                    f'fill="none" stroke="{tint}" stroke-opacity="0.3" stroke-width="2"'
                 )
             elif count == 0:
-                style = f'fill="{tint}" fill-opacity="0.14"'
+                style = f'fill="{tint}" fill-opacity="0.22"'
             else:
                 level = sum(count > limit for limit in steps)
                 style = (
                     f'fill="{accent}" fill-opacity="{(0.34, 0.56, 0.78, 1.0)[level]}"'
                 )
             parts.append(
-                f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="6" {style}/>'
+                f'<rect x="{x:.1f}" y="{y}" width="{cell}" height="{cell}" rx="7" {style}/>'
             )
             day += timedelta(days=1)
             slot += 1
-    legend = 790
-    parts.append(text(72, legend + 20, "less", 26, tint, 'fill-opacity="0.75"'))
-    for index, opacity in enumerate((0.14, 0.34, 0.56, 0.78, 1.0)):
+    legend = 3 * row_height + 10
+    parts.append(text(72, legend + 27, "less", 32, tint, 'fill-opacity="0.8"'))
+    for index, opacity in enumerate((0.22, 0.34, 0.56, 0.78, 1.0)):
         color = tint if index == 0 else accent
         parts.append(
-            f'<rect x="{140 + index * 34}" y="{legend}" width="26" height="26" rx="6" fill="{color}" fill-opacity="{opacity}"/>'
+            f'<rect x="{150 + index * 42}" y="{legend}" width="32" height="32" rx="8" fill="{color}" fill-opacity="{opacity}"/>'
         )
-    parts.append(text(318, legend + 20, "more", 26, tint, 'fill-opacity="0.75"'))
+    parts.append(text(372, legend + 27, "more", 32, tint, 'fill-opacity="0.8"'))
     parts.append(
-        f'<rect x="420" y="{legend}" width="26" height="26" rx="6" fill="none" stroke="{tint}" stroke-opacity="0.3" stroke-width="2"/>'
+        f'<rect x="512" y="{legend + 1}" width="30" height="30" rx="8" fill="none" stroke="{tint}" stroke-opacity="0.3" stroke-width="2"/>'
     )
-    parts.append(text(458, legend + 20, "no logs", 26, tint, 'fill-opacity="0.75"'))
-    return svg("".join(parts))
+    parts.append(text(560, legend + 27, "no logs", 32, tint, 'fill-opacity="0.8"'))
+    return svg("".join(parts), legend + 140)
 
 
 def dial(hours: list[int], theme: Theme) -> str:
     _, accent, tint = theme
-    cx, cy, inner, span = 540, 520, 180, 300
+    cx, cy, inner, span = 540, 466, 160, 270
     most = max(hours, default=0) or 1
     peak = hours.index(max(hours)) if any(hours) else -1
     parts = [
@@ -354,13 +420,18 @@ def dial(hours: list[int], theme: Theme) -> str:
         )
     for hour in (0, 6, 12, 18):
         angle = 2 * pi * hour / 24
-        x, y = cx + (inner - 62) * sin(angle), cy - (inner - 62) * cos(angle) + 11
+        x, y = cx + (inner - 58) * sin(angle), cy - (inner - 58) * cos(angle) + 12
         parts.append(
             text(
-                x, y, f"{hour:02d}", 30, tint, 'text-anchor="middle" fill-opacity="0.7"'
+                x,
+                y,
+                f"{hour:02d}",
+                34,
+                tint,
+                'text-anchor="middle" fill-opacity="0.75"',
             )
         )
-    return svg("".join(parts))
+    return svg("".join(parts), 932)
 
 
 def big_rows(items: list[dict[str, Any]], theme: Theme) -> str:
@@ -433,24 +504,22 @@ def treemap(items: list[dict[str, Any]], theme: Theme) -> str:
             f'height="{max(height - 12, 1):.1f}" rx="22" {fill}/>'
         )
         ink = "#121212" if index == 0 else "#fff"
-        if width > 170 and height > 120:
+        figure = percent(share)
+        room = width - 12 - 2 * 28
+        if room >= 6 * 24 and height >= 136:
             parts.append(
                 text(
                     x + 34,
                     y + 64,
-                    clip(name, int(width / 24)),
+                    clip(name, int(room / 24)),
                     40,
                     ink,
                     'font-weight="700"',
                 )
             )
-            parts.append(
-                text(x + 34, y + 110, percent(share), 34, ink, 'fill-opacity="0.75"')
-            )
-        elif width > 90 and height > 56:
-            parts.append(
-                text(x + 24, y + 44, percent(share), 28, ink, 'fill-opacity="0.8"')
-            )
+            parts.append(text(x + 34, y + 110, figure, 34, ink, 'fill-opacity="0.75"'))
+        elif room >= len(figure) * 21 and height >= 76:
+            parts.append(text(x + 34, y + 54, figure, 34, ink, 'fill-opacity="0.8"'))
     return svg("".join(parts))
 
 
@@ -515,7 +584,7 @@ def radar(traits: dict[str, float], limits: dict[str, float], theme: Theme) -> s
         lx, ly = point(index, 1.3)
         parts.append(
             text(
-                lx, ly - 6, label, 30, tint, 'text-anchor="middle" fill-opacity="0.75"'
+                lx, ly - 6, label, 32, tint, 'text-anchor="middle" fill-opacity="0.75"'
             )
         )
         parts.append(
@@ -533,12 +602,12 @@ def radar(traits: dict[str, float], limits: dict[str, float], theme: Theme) -> s
             cx,
             900,
             "Dashed line: the mark each type must pass.",
-            28,
+            32,
             tint,
-            'text-anchor="middle" fill-opacity="0.7"',
+            'text-anchor="middle" fill-opacity="0.75"',
         )
     )
-    return svg("".join(parts))
+    return svg("".join(parts), 940)
 
 
 def tiles(cells: list[tuple[str, str, str, str]]) -> str:
@@ -550,6 +619,32 @@ def tiles(cells: list[tuple[str, str, str, str]]) -> str:
     return f'<div class="tiles">{rows}</div>'
 
 
+def remark(words: str) -> str:
+    return f'<p class="note">{esc(words)}</p>'
+
+
+def chip(label: str, value: str) -> str:
+    return f'<span class="chip"><small>{esc(label)}</small><b>{esc(value)}</b></span>'
+
+
+def diff_stat(added: int, removed: int) -> str:
+    total = added + removed
+    green = round(5 * added / total) if total else 0
+    squares = "".join(
+        "<i></i>"
+        if index < green
+        else '<i class="del"></i>'
+        if total
+        else '<i class="none"></i>'
+        for index in range(5)
+    )
+    return (
+        f'<span class="diff" role="img" aria-label="{added:,} lines added, {removed:,} lines removed">'
+        f'<b class="add">+{compact(added)}</b><b class="del">−{compact(removed)}</b>'
+        f'<span class="squares">{squares}</span></span>'
+    )
+
+
 def card(
     number: int,
     total: int,
@@ -559,15 +654,14 @@ def card(
     label: str,
     story: str,
     visual: str,
-    note: str,
+    after: str,
 ) -> str:
     background, accent, tint = theme
-    remark = f'<p class="note">{esc(note)}</p>' if note else ""
     return (
         f'<section class="card card-{slug}" style="--bg:{background};--accent:{accent};--tint:{tint}">'
         f'<header class="top"><span class="mark">{PRODUCT} <i>{year}</i></span>'
         f'<span class="count">{number:02d} / {total:02d}</span></header>'
-        f'<div class="copy"><div class="label">{esc(label)}</div><p class="story">{story}</p>{remark}</div>'
+        f'<div class="copy"><div class="label">{esc(label)}</div><p class="story">{story}</p>{after}</div>'
         f'<div class="visual">{visual}</div></section>'
     )
 
@@ -591,7 +685,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     minutes: int = recap["ai_minutes"]
     streak: int = recap["longest_streak"]
     span = f"{short_date(first)} – {short_date(last)}"
-    spend = f"${recap['cost']:,.0f}" if replies > recap["unpriced_replies"] else DASH
+    spend = money(recap["cost"]) if replies > recap["unpriced_replies"] else DASH
     unpriced = (
         f" Replies on a model without a price: {recap['unpriced_replies']:,}. The spend leaves them out."
         if recap["unpriced_replies"]
@@ -599,13 +693,17 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     )
     peak_month = months.index(max(months)) if any(months) else -1
     month_line = (
-        f" <b>{MONTHS[peak_month]}</b> cost the most, at <b>${months[peak_month]:,.0f}</b>."
+        f" <b>{MONTHS[peak_month]}</b> cost the most, at <b>{money(months[peak_month])}</b>."
         if peak_month >= 0
         else ""
     )
     night = kind["traits"]["night"]
-    novels = round(tokens["output"] / NOVEL_TOKENS)
-    wall, per = book_wall(novels, THEMES["tokens"])
+    novels = tokens["output"] / NOVEL_TOKENS
+    novel_count = (
+        f"about <b>{many(round(novels), 'novel')}</b>"
+        if novels >= 0.5
+        else "<b>less than one novel</b>"
+    )
     weekday_peak = WEEKDAYS[weekdays.index(max(weekdays))] if any(weekdays) else DASH
     peak_hour = f"{hours.index(max(hours)):02d}:00" if any(hours) else DASH
 
@@ -623,52 +721,60 @@ def build(recap: Recap) -> list[tuple[str, str]]:
     kind_theme = TYPE_THEMES.get(kind["key"], TYPE_THEMES["steady"])
     commits: dict[str, Any] | None = recap.get("git")
     if commits:
-        week_labels = [""] * 53
-        for month in range(12):
-            week_labels[
-                min((date(year, month + 1, 1) - date(year, 1, 1)).days // 7, 52)
-            ] = MONTH_LETTERS[month]
+        ticks = [
+            ((date(year, month + 1, 1) - date(year, 1, 1)).days / 7, letter)
+            for month, letter in enumerate(MONTH_LETTERS)
+        ]
         shipped_story = (
-            f"You shipped {icon('commit')}<b>{commits['commits']:,} commits</b> in <b>{commits['repos']} repos</b>. "
+            f"You shipped {lead('commit', many(commits['commits'], 'commit'))} in <b>{many(commits['repos'], 'repo')}</b>. "
             f"<b>{commits['ai_day_share']:.0%}</b> of them landed on days you worked with AI."
         )
         shipped_visual = columns(
             [float(value) for value in commits["weeks"]],
-            week_labels,
+            (),
             f"{max(commits['weeks'])}",
             THEMES["shipped"],
             commits["ai_weeks"],
+            ticks,
+            400,
         )
-        coauthored = commits["ai_coauthored"]
-        shipped_note = (
-            f"+{compact(commits['added'])} and −{compact(commits['removed'])} lines. "
-            f"Best month: {MONTHS[commits['best_month'] - 1]}. Best day: {WEEKDAYS[commits['best_weekday']]}. "
-            + (f"{coauthored:,} commits name an AI co-author. " if coauthored else "")
-            + "The share counts the days your AI logs cover. Bright weeks had AI work."
+        shipped_after = (
+            '<div class="chips">'
+            f"{diff_stat(commits['added'], commits['removed'])}"
+            '<div class="stats">'
+            f"{chip('Best month', MONTHS[commits['best_month'] - 1])}"
+            f"{chip('Best day', WEEKDAYS[commits['best_weekday']])}"
+            f"{chip('AI co-authors', f'{commits["ai_coauthored"]:,}')}"
+            "</div></div>"
+            + remark(
+                "Bright weeks had AI work. The share counts the days your logs cover."
+            )
         )
     else:
         shipped_story = "No commits of yours turned up in the repos where AI worked."
         shipped_visual = ""
-        shipped_note = "The recap reads only your local git history."
+        shipped_after = remark("The recap reads only your local git history.")
     sections: list[tuple[str, Theme, str, str, str, str]] = [
         (
             "cover",
             THEMES["cover"],
             f"Your {year} with AI",
             (
-                f"You worked with AI on {icon('calendar')}<b>{len(days)} days</b>, across "
-                f"<b>{recap['sessions']:,} sessions</b> and <b>{replies:,} replies</b>."
+                f"You worked with AI on {lead('calendar', many(len(days), 'day'))}, across "
+                f"<b>{many(recap['sessions'], 'session')}</b> and <b>{many(replies, 'reply', 'replies')}</b>."
             ),
             year_ring(year, days, first, last, THEMES["cover"]),
-            f"From your {recap['source']} logs, {span}. Claude Code removes old logs.",
+            remark(
+                f"From your {recap['source']} logs, {span}. Claude Code removes old logs."
+            ),
         ),
         (
             "time",
             THEMES["time"],
             "Time with AI",
             (
-                f"Your agents worked for {icon('clock')}<b>{minutes:,} minutes</b>. That is "
-                f"<b>{minutes / 60:,.0f} hours</b>, and <b>{weekday_peak}</b> was your busiest day."
+                f"Your agents worked for {lead('clock', many(minutes, 'minute'))}. That is "
+                f"{hours_line(minutes)}, and <b>{weekday_peak}</b> was your busiest day."
             ),
             columns(
                 [float(value) for value in weekdays],
@@ -676,40 +782,40 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                 f"{max(weekdays, default=0):,}",
                 THEMES["time"],
             ),
-            "Each bar shows the replies on one weekday.",
+            remark("Each bar shows the replies on one weekday."),
         ),
         (
             "tokens",
             THEMES["tokens"],
             "Tokens",
             (
-                f"{icon('hex')}<b>{compact(tokens['total'])} tokens</b> went through the models. "
-                f"They wrote <b>{compact(tokens['output'])}</b> for you, about <b>{novels:,} novels</b>."
+                f"{lead('hex', f'{compact(tokens['total'])} tokens')} went through the models. "
+                f"They wrote <b>{compact(tokens['output'])}</b> for you, {novel_count}."
             ),
-            wall,
-            f"One spine is {per:,} novels of 90,000 words."
-            if per > 1
-            else "One spine is one novel of 90,000 words.",
+            book_wall(novels, THEMES["tokens"]),
+            remark(spine_note(novels)),
         ),
         (
             "spend",
             THEMES["spend"],
             "Estimated spend",
-            f"At API list prices, your year comes to {icon('coin')}<b>{spend}</b>.{month_line}",
+            f"At API list prices, your year comes to {lead('coin', spend)}.{month_line}",
             columns(
                 months,
                 MONTH_LETTERS,
-                f"${max(months, default=0):,.0f}",
+                money(max(months, default=0)),
                 THEMES["spend"],
             ),
-            f"An estimate at the API prices of {recap['prices_as_of']}. A subscription bills differently.{unpriced}",
+            remark(
+                f"An estimate at the API prices of {recap['prices_as_of']}. A subscription bills differently.{unpriced}"
+            ),
         ),
         (
             "days",
             THEMES["days"],
             "Active days",
             (
-                f"You showed up on <b>{len(days)} days</b>. Your longest streak ran {icon('flame')}<b>{streak} days</b>, "
+                f"You showed up on <b>{many(len(days), 'day')}</b>. Your longest streak ran {lead('flame', many(streak, 'day'))}, "
                 f"and <b>{short_date(busiest.get('date'))}</b> was your busiest day."
             ),
             calendar(year, days, first, last, THEMES["days"]),
@@ -720,7 +826,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             THEMES["hours"],
             "Peak hour",
             (
-                f"{icon('moon' if night >= 0.35 else 'sun')}<b>{peak_hour}</b> was your busiest hour. "
+                f"{lead('moon' if night >= 0.35 else 'sun', peak_hour)} was your busiest hour. "
                 f"<b>{night:.0%}</b> of your replies came between 22:00 and 05:00."
             ),
             dial(hours, THEMES["hours"]),
@@ -731,8 +837,8 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             THEMES["models"],
             "Top model",
             (
-                f"{icon('chip')}<b>{esc(model)}</b> answered <b>{model_share}</b> of your replies, "
-                f"out of <b>{recap['model_count']} models</b>."
+                f"{lead('chip', esc(model))} answered <b>{model_share}</b> of your replies, "
+                f"out of <b>{many(recap['model_count'], 'model')}</b>."
             ),
             big_rows(models, THEMES["models"]),
             "",
@@ -742,13 +848,13 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             THEMES["projects"],
             "Projects",
             (
-                f"AI worked in {icon('folder')}<b>{recap['project_count']:,} projects</b>. "
+                f"AI worked in {lead('folder', many(recap['project_count'], 'project'))}. "
                 f"<b>{esc(project)}</b> took <b>{project_share}</b> of the replies."
             ),
             treemap(projects, THEMES["projects"]),
             ""
             if recap["projects_shown"]
-            else "Names hidden. Run with --show-projects to show them.",
+            else remark("Names hidden. Run with --show-projects to show them."),
         ),
         (
             "shipped",
@@ -756,14 +862,14 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             "Shipped",
             shipped_story,
             shipped_visual,
-            shipped_note,
+            shipped_after,
         ),
         (
             "tools",
             THEMES["tools"],
             "Top tool",
             (
-                f"{icon('terminal')}<b>{esc(tool)}</b> led your <b>{recap['tool_calls']:,} tool calls</b>, "
+                f"{lead('terminal', esc(tool))} led your <b>{many(recap['tool_calls'], 'tool call')}</b>, "
                 f"with <b>{tool_share}</b> of them."
             ),
             big_rows(tools, THEMES["tools"]),
@@ -773,7 +879,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             "languages",
             THEMES["languages"],
             "Top language",
-            f"You edited {icon('doc')}<b>{esc(language)}</b> the most: <b>{language_share}</b> of all file edits.",
+            f"You edited {lead('doc', esc(language))} the most: <b>{language_share}</b> of all file edits.",
             type_stack(languages),
             "",
         ),
@@ -781,7 +887,7 @@ def build(recap: Recap) -> list[tuple[str, str]]:
             "type",
             kind_theme,
             "Your AI type",
-            f"{icon('spark')}<b>{esc(kind['name'])}.</b> {esc(kind['line'])}",
+            f"{lead('spark', f'{esc(kind['name'])}.')} {esc(kind['line'])}",
             radar(kind["traits"], kind["limits"], kind_theme),
             "",
         ),
@@ -802,14 +908,14 @@ def build(recap: Recap) -> list[tuple[str, str]]:
                         "Commits",
                         f"{commits['commits']:,}" if commits else DASH,
                     ),
-                    ("flame", THEMES["days"][1], "Longest streak", f"{streak} days"),
+                    ("flame", THEMES["days"][1], "Longest streak", many(streak, "day")),
                     ("chip", THEMES["models"][1], "Top model", model),
                     ("doc", THEMES["languages"][1], "Top language", language),
                     ("terminal", THEMES["tools"][1], "Top tool", tool),
                     ("moon", THEMES["hours"][1], "Peak hour", peak_hour),
                 ]
             ),
-            f"From your {recap['source']} logs, {span}. Made on your machine.",
+            remark(f"From your {recap['source']} logs, {span}. Made on your machine."),
         ),
     ]
     return [

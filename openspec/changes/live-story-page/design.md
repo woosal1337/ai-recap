@@ -31,6 +31,17 @@ Rules for every card, checked by a test:
 
 The test opens each card in headless Chrome with `--dump-dom`. A small script in the test page measures the rules and writes the result into the page. The test skips when no Chrome exists, and it prints that it skipped.
 
+The first run of the test on the old cards found these failures, for each demo size (79 to 81 in all):
+
+| Rule | Failures |
+| --- | --- |
+| Icon tile | On all 12 cards with a tile, the tile sat 15.0 px under the middle of the capitals. |
+| Text size | The card number at 28 px, the note at 30 px, the ring letters at 28 px, the calendar labels and legend at 26 px, the dial labels at 30 px, the radar labels at 30 px and its note at 28 px, and the summary labels at 30 px. |
+| Outside the card | The cover rays on the full year, and one dial ray on the year with three replies. |
+| Overlap | None. The Shipped peak label overlapped the text only after the chips moved into the text block, and the fix lowered the weekly chart. |
+
+The test stays in the same commit as the card fixes, because the commit hook runs every test.
+
 ## Part 2: the page
 
 One file, `index.html`, with its CSS and JavaScript inline. It has three views.

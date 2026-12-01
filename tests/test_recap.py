@@ -269,6 +269,21 @@ class BuildTest(unittest.TestCase):
         self.assertIn(cards.DASH, spend)
         self.assertIn("Replies on a model without a price: 1.", spend)
 
+    def test_shipped_card_shows_signed_lines_in_color(self) -> None:
+        replies, commits = demo.make("sparse", 2026)
+        pages = dict(cards.build(recap.build(replies, 2026, False, UTC, commits)))
+        self.assertRegex(pages["09-shipped"], r'class="add">\+[\d.]+K<')
+        self.assertRegex(pages["09-shipped"], r'class="del">−[\d.]+K<')
+        style = cards.STYLE.read_text()
+        self.assertIn("color: #3fb950", style)
+        self.assertIn("color: #f85149", style)
+
+    def test_counts_read_as_words(self) -> None:
+        replies, commits = demo.make("tiny", 2026)
+        pages = dict(cards.build(recap.build(replies, 2026, False, UTC, commits)))
+        self.assertIn("1 day</b></span>, across <b>1 session</b>", pages["01-cover"])
+        self.assertIn("under an hour", pages["02-time"])
+
     def test_compact_numbers(self) -> None:
         shown = [cards.compact(n) for n in (999, 100_000, 150e6, 999_950, 32.6e9)]
         self.assertEqual(shown, ["999", "100K", "150M", "1M", "32.6B"])

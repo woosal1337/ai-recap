@@ -2,20 +2,20 @@
 
 - [x] 1.1 Test that `--demo`, `--demo sparse`, and `--demo tiny` give a recap without a log folder
 - [x] 1.2 Add the built-in demo data in three sizes and the `--demo` option
-- [ ] 1.3 Add the layout test: headless Chrome with `--dump-dom`, the five rules, the three demo sizes
-- [ ] 1.4 Run the layout test on the current cards and record each failure
+- [x] 1.3 Add the layout test: headless Chrome with `--dump-dom`, the five rules, the three demo sizes
+- [x] 1.4 Run the layout test on the current cards and record each failure
 
 ## 2. Card fixes
 
-- [ ] 2.1 Fix the icon alignment with the `cap` unit, and keep each icon with its value
-- [ ] 2.2 Add the diff stat chip in green and red, and the stat chips, on the Shipped card
-- [ ] 2.3 Place the month letters of the weekly chart at the exact month starts
-- [ ] 2.4 Center the ring on the cover and keep its rays inside the card
-- [ ] 2.5 Make the wall of spines fill its area
-- [ ] 2.6 Enlarge the calendar, its legend, and the dial labels, and center the dial
-- [ ] 2.7 Label a project block only when the label fits
-- [ ] 2.8 Close the gap on the summary card
-- [ ] 2.9 Raise each text to the minimum size
+- [x] 2.1 Fix the icon alignment with the `cap` unit, and keep each icon with its value
+- [x] 2.2 Add the diff stat chip in green and red, and the stat chips, on the Shipped card
+- [x] 2.3 Place the month letters of the weekly chart at the exact month starts
+- [x] 2.4 Center the ring on the cover and keep its rays inside the card
+- [x] 2.5 Make the wall of spines fill its area
+- [x] 2.6 Enlarge the calendar, its legend, and the dial labels, and center the dial
+- [x] 2.7 Label a project block only when the label fits
+- [x] 2.8 Close the gap on the summary card
+- [x] 2.9 Raise each text to the minimum size
 - [ ] 2.10 Render the 39 demo cards and the real cards, and look at each one at full size
 
 ## 3. Live page
