@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Read AGENTS.md and PROJECT.json before you write an artifact. AGENTS.md owns the workflow, the quality gates, and the vault rules.
+  Each change belongs to a task in the vault. Name the change with a short slug in lowercase. Write no task ID, task status, or vault path in an artifact.
+
+rules:
+  proposal:
+    - State what is out of scope.
+  design:
+    - Name each lasting decision that needs a record in docs/decisions/.
+    - For a change with UI, name the Index references and resources that the design follows, as docs/standards.md describes.
+  tasks:
+    - Put the test for each behavior before the task that implements it.
+    - End with a verification group - python3 tools/quality.py check, the product checks in docs/quality.md, and a fresh review of the diff.
+
+operations:
+  apply:
+    guidance:
+      - Follow the workflow in AGENTS.md. Work on the task branch, never on main.
+  archive:
+    guidance:
+      - Archive on the task branch, before the pull request merges, so the specs match the code on main.

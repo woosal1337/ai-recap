@@ -1,0 +1,189 @@
+{
+  "name": "ai-recap",
+  "owner": {
+    "name": "Ege Chelebi",
+    "email": "ege@chele.bi"
+  },
+  "board": {
+    "key": "",
+    "org": "",
+    "project": "",
+    "tool": "obsidian",
+    "tasks": ""
+  },
+  "remote": "git@github.com:woosal1337/ai-recap.git",
+  "machines": {
+    "workstation": {
+      "repo": "~/Documents/GitHub/ai-recap"
+    }
+  },
+  "github": {
+    "owner": "woosal1337",
+    "url": "https://github.com/woosal1337/ai-recap",
+    "description": "",
+    "homepage": "",
+    "topics": [],
+    "visibility": "private",
+    "default_branch": "main"
+  },
+  "stack": {
+    "runtime": {
+      "name": "Python",
+      "version": "3.12 or later"
+    },
+    "tools": {
+      "node": "22.12 or later",
+      "uv": "0.13.1",
+      "gitleaks": "8.30.1",
+      "ruff": "0.17.4",
+      "markdownlint-cli2": "0.24.1",
+      "mypy": "2.4.1",
+      "vulture": "2.16"
+    }
+  },
+  "spec": {
+    "tool": "OpenSpec",
+    "package": "@fission-ai/openspec",
+    "version": "2.0.0",
+    "schema": "spec-driven",
+    "agents": [
+      "claude",
+      "codex",
+      "cursor",
+      "pi"
+    ]
+  },
+  "commands": {
+    "test": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests"
+    ]
+  },
+  "quality": {
+    "pre_commit_version": "4.6.2",
+    "required": [
+      "types"
+    ],
+    "source_comments": {
+      "directives": [],
+      "exclude": []
+    },
+    "commits": {
+      "since": ""
+    },
+    "checks": [
+      {
+        "id": "spec",
+        "argv": [
+          "env",
+          "DO_NOT_TRACK=1",
+          "npx",
+          "-y",
+          "@fission-ai/openspec@2.0.0",
+          "validate",
+          "--all",
+          "--strict",
+          "--no-interactive"
+        ]
+      },
+      {
+        "id": "secrets",
+        "argv": [
+          "python3",
+          "tools/check-secrets.py"
+        ]
+      },
+      {
+        "id": "format",
+        "argv": [
+          "uvx",
+          "ruff@0.17.4",
+          "format",
+          "--check",
+          "--isolated",
+          "tools"
+        ]
+      },
+      {
+        "id": "lint",
+        "argv": [
+          "uvx",
+          "ruff@0.17.4",
+          "check",
+          "--isolated",
+          "tools"
+        ]
+      },
+      {
+        "id": "markdown",
+        "argv": [
+          "npx",
+          "-y",
+          "markdownlint-cli2@0.24.1"
+        ]
+      },
+      {
+        "id": "types",
+        "argv": [
+          "uvx",
+          "mypy@2.4.1",
+          "tools",
+          "--exclude",
+          "/tests/"
+        ]
+      },
+      {
+        "id": "unused",
+        "argv": [
+          "uvx",
+          "vulture@2.16",
+          "tools",
+          "--exclude",
+          "*/tests/*",
+          "--min-confidence",
+          "60"
+        ]
+      },
+      {
+        "id": "source-comments",
+        "argv": [
+          "python3",
+          "tools/check-source-comments.py"
+        ]
+      },
+      {
+        "id": "test",
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tools/tests"
+        ]
+      },
+      {
+        "id": "commits",
+        "argv": [
+          "python3",
+          "tools/check-commits.py"
+        ]
+      }
+    ]
+  },
+  "knowledge": {
+    "vault": "base",
+    "note": ""
+  },
+  "foundation": {
+    "template": "ege-repository-foundation",
+    "version": 2,
+    "source": "woosal1337/foundation",
+    "workflow_id": "create-repository",
+    "workflow_version": 3
+  }
+}
