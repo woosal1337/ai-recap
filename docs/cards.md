@@ -88,22 +88,44 @@ The type card draws each trait on a meter. The white tick is the line, at the mi
 
 ## Look
 
-The look is our own: a night console. It does not use the colors, shapes, or layout of Spotify, Apple, or YouTube.
+Version 2 of the cards takes the craft of the yearly music recaps, but not their brand, colors, or layout.
 
-- An ink background, `#101216`, with a fine dot grid.
-- One amber accent, `#ffbe5c`, for the kicker, the top item, and two corner brackets.
-- Big sans-serif numbers, with tabular figures. Small monospace labels in capitals.
-- A header with the product name and the card number, such as `03 / 12`. A footer with the source and the dates of the logs.
+What we take:
+
+- One sentence tells the story of each card. The key values are white and bold. The rest of the sentence has the tint of the card.
+- A small icon tile sits inside the sentence, next to the key value.
+- Each card has its own color world: a deep background, a light tint, and one accent.
+- The lower half of each card holds one large visual that fades into the background.
+- The last card is a summary with ten values in a fixed grid.
+
+What is our own:
+
+- The visuals come from the person's own data, not from photos or cover art: a ring of 365 days, a weekday chart, a wall of book spines, a month chart, a calendar, a 24-hour dial, ranked bars, a treemap, a type stack, and a radar of the five traits.
+- The header shows "AI Recap" with the year in the accent color, and the card number, such as `03 / 12`.
+- A fine film grain and a soft glow of the accent color sit under the visual.
 - System fonts only. The cards load no font, script, or image from the network.
+
+| Card | Background | Accent |
+| --- | --- | --- |
+| Cover | `#15130f` | `#ffbe5c` |
+| Time | `#0e3536` | `#6fe0d2` |
+| Tokens | `#1b1c47` | `#a3abff` |
+| Spend | `#3a1810` | `#ff9b6e` |
+| Active days | `#1e2a10` | `#c8e86e` |
+| Peak hour | `#0f1433` | `#ffd36b` |
+| Top model | `#2b1334` | `#e6a0ff` |
+| Projects | `#1c2832` | `#90d0ff` |
+| Top tool | `#31190a` | `#ffb56d` |
+| Top language | `#0b2b3c` | `#78d6ff` |
+| AI type | One color for each type | |
+| Summary | `#111214` | `#ffbe5c` |
 
 Charts follow one rule set:
 
-- A bar chart uses emphasis: the peak bar is amber, the other bars are gray.
-- A ranked list uses one bar per row on one baseline. The top row is amber.
-- The calendar uses one amber ramp in four steps. An empty day has a dark fill. A day before the first log has only an outline.
-- No chart has a second axis. No chart uses color as the only label.
-
-The four-step ramp `#6b4510, #9c6512, #d08a1a, #ffbe5c` passes the ordinal checks of the palette validator on `#101216`: monotone lightness, a visible step gap, one hue, and 2.22:1 contrast for the lightest step. Amber against the gray `#5d636d` has a color-blind Delta E of 33.9.
+- A bar chart or a dial uses emphasis: the peak is in the accent color, the rest in the tint at low opacity.
+- A ranked list uses one bar per row on one baseline. The top row is in the accent color.
+- The calendar uses one accent ramp in four steps. An empty day has a faint fill. A day before the first log has only an outline.
+- No chart has a second axis. Each chart has text labels, so color is never the only label.
 
 ## Privacy
 

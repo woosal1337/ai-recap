@@ -228,6 +228,7 @@ def build(
         "weekdays": weekdays,
         "ai_minutes": round(active_minutes([reply.time for reply, _ in chosen])),
         "models": ranked(models, count),
+        "model_count": len(models),
         "projects": ranked(projects, count, None if show_projects else hidden),
         "projects_shown": show_projects,
         "tool_calls": sum(tools.values()),
