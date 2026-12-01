@@ -5,6 +5,8 @@ from math import ceil, cos, floor, pi, sin, sqrt
 from pathlib import Path
 from typing import Any
 
+from . import HOME
+
 STYLE = Path(__file__).with_name("cards.css")
 PRODUCT = "AI Recap"
 WEEKDAY_LETTERS = "MTWTFSS"
@@ -957,7 +959,7 @@ def build(recap: Recap) -> list[Card]:
                     (hour_icon, THEMES["hours"][1], "Peak hour", peak_hour),
                 ]
             ),
-            remark(f"From your {recap['source']} logs, {span}. Made on your machine."),
+            remark(f"From your {recap['source']} logs, {span}. Make yours at {HOME}"),
         ),
     ]
     return [

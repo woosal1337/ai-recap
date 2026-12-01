@@ -1,14 +1,17 @@
 import contextlib
+import importlib
 import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from datetime import UTC
 from pathlib import Path
 from unittest import mock
 
+import airecap
 from airecap import cards, claude_code, demo, git, page, prices, recap
 from airecap.__main__ import main
 from airecap.progress import Progress
@@ -510,6 +513,18 @@ class CommandTest(unittest.TestCase):
         replies, commits = demo.make("tiny", 2026)
         for card in cards.build(recap.build(replies, 2026, False, UTC, commits)):
             self.assertNotRegex(card["html"], r'class="[^"]*\bplay\b')
+
+
+class VersionTest(unittest.TestCase):
+    def test_old_python_gets_a_clear_message(self) -> None:
+        with (
+            mock.patch.object(sys, "version_info", (3, 9, 6)),
+            self.assertRaises(SystemExit) as stopped,
+        ):
+            importlib.reload(airecap)
+        importlib.reload(airecap)
+        self.assertIn("Python 3.12 or later", str(stopped.exception))
+        self.assertIn("uvx", str(stopped.exception))
 
 
 class PrivacyTest(unittest.TestCase):
