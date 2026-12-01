@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -72,7 +73,12 @@ def shoot(chrome: str, page: Path, target: Path) -> None:
         )
 
 
-def render(chrome: str, pages: dict[str, str], folder: Path) -> list[Path]:
+def render(
+    chrome: str,
+    pages: dict[str, str],
+    folder: Path,
+    report: Callable[[int, int], None] | None = None,
+) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     for stale in folder.glob("[0-9][0-9]-*.png"):
         stale.unlink()
@@ -83,5 +89,9 @@ def render(chrome: str, pages: dict[str, str], folder: Path) -> list[Path]:
             source.write_text(markup, encoding="utf-8")
             jobs.append((source, folder / f"{slug}.png"))
         with ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(lambda job: shoot(chrome, *job), jobs))
+            for done, _ in enumerate(
+                pool.map(lambda job: shoot(chrome, *job), jobs), start=1
+            ):
+                if report:
+                    report(done, len(jobs))
     return [target for _, target in jobs]

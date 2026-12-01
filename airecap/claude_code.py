@@ -1,4 +1,5 @@
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -107,14 +108,19 @@ def merge(kept: Reply, again: Reply) -> None:
     kept.tools.update(again.tools)
 
 
-def read(root: Path, since: float) -> list[Reply]:
+def read(
+    root: Path, since: float, report: Callable[[int, int, int], None] | None = None
+) -> list[Reply]:
     replies: dict[tuple[str, str], Reply] = {}
-    for path in sorted(root.rglob("*.jsonl")):
+    paths = sorted(root.rglob("*.jsonl"))
+    for done, path in enumerate(paths, start=1):
         try:
             if path.stat().st_mtime >= since:
                 read_file(path, replies)
         except OSError:
-            continue
+            pass
+        if report:
+            report(done, len(paths), len(replies))
     return list(replies.values())
 
 

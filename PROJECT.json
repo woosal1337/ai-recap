@@ -43,7 +43,8 @@
       "ruff": "0.17.4",
       "markdownlint-cli2": "0.24.1",
       "mypy": "2.4.1",
-      "vulture": "2.16"
+      "vulture": "2.16",
+      "biome": "2.6.9"
     }
   },
   "spec": {
@@ -132,6 +133,16 @@
           "tools",
           "airecap",
           "tests"
+        ]
+      },
+      {
+        "id": "web",
+        "argv": [
+          "npx",
+          "-y",
+          "@biomejs/biome@2.6.9",
+          "check",
+          "--error-on-warnings"
         ]
       },
       {

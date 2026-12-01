@@ -1,6 +1,10 @@
 :root {
-  --sans: -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans:
+    -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
 }
 
 * {
@@ -13,6 +17,7 @@ body {
   color: #f2eee6;
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .card {
@@ -25,7 +30,14 @@ body {
   color: var(--tint);
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--bg) 40%, color-mix(in oklab, var(--bg) 52%, #000) 100%);
+  line-height: normal;
+  text-align: start;
+  background: linear-gradient(
+    180deg,
+    var(--bg) 0%,
+    var(--bg) 40%,
+    color-mix(in oklab, var(--bg) 52%, #000) 100%
+  );
 }
 
 .card::before {
@@ -35,7 +47,11 @@ body {
   right: -25%;
   bottom: -12%;
   height: 62%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 20%, transparent), transparent);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--accent) 20%, transparent),
+    transparent
+  );
 }
 
 .card::after {
@@ -369,50 +385,4 @@ body {
   font-size: 128px;
   line-height: 1;
   letter-spacing: -0.045em;
-}
-
-.index {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 48px 16px 96px;
-}
-
-.index h1 {
-  font-size: 36px;
-}
-
-.index > p {
-  margin-top: 12px;
-  color: #9a968f;
-  font-size: 17px;
-  line-height: 1.5;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 28px;
-  margin-top: 40px;
-}
-
-.grid figure {
-  width: 324px;
-  height: 576px;
-  overflow: hidden;
-  border-radius: 18px;
-}
-
-.grid .card {
-  zoom: 0.3;
-}
-
-.index details {
-  margin-top: 48px;
-}
-
-.index pre {
-  margin-top: 16px;
-  font: 13px/1.5 var(--mono);
-  white-space: pre-wrap;
-  color: #9a968f;
 }

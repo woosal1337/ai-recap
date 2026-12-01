@@ -85,16 +85,18 @@ The page cannot use `fetch` on a `file://` address. It loads small script files 
 
 | File | Content | Written |
 | --- | --- | --- |
-| `progress.js` | A call `__airecapProgress({stage, fraction, replies, commits, message})` | At the start, then at most five times each second, with a temporary file and `os.replace` |
+| `progress.js` | A call `__airecapProgress({stage, fraction, replies, commits, cards, message, fix})` | At the start, then at most five times each second, with a temporary file and `os.replace` |
 | `recap-data.js` | A call `__airecapData({recap, cards})`. Each card has a slug, a label, the two theme colors, and its HTML. | One time, when the numbers are ready |
 
 Stages: `read`, `git`, `story` (the data file exists, the story can start), `png` (the PNG cards are in work), `done`, and `error`.
 
-The page loads `progress.js` every 300 ms with a new query string, until the stage is `done` or `error`. On `story`, it loads `recap-data.js` and starts. The "Save PNG" links turn on at `done`. On `error`, the page shows the message and the fix.
+The page loads `progress.js` every 300 ms with a new query string, until the stage is `done` or `error`. On `story`, it loads `recap-data.js` and starts. The "Save PNG" links turn on at `done`, when `cards` holds the number of PNG files that the run wrote. On `error`, the page shows the message and the fix. A run without PNG files, with `--no-png` or without Chrome, ends at `done` with a message and a fix, and the all-cards view shows them in place of the links.
+
+The command checks the log folder before it writes a file, so a missing folder still writes nothing. A year without replies ends at `error` after the page exists, so the open page can show the message.
 
 The command does these steps:
 
-1. Write `index.html` and the first `progress.js`. Remove an old `recap-data.js`.
+1. Check the log folder. Write `index.html` and the first `progress.js`. Remove an old `recap-data.js`.
 2. Open `index.html` in the default browser, unless `--no-open` is set.
 3. Read the logs, then the git history, with progress.
 4. Write `recap.json` and `recap-data.js`. Set the stage to `story`.

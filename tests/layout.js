@@ -22,8 +22,7 @@ const outside = (rect, box) =>
 
 const capMiddle = (tile) => {
   const probe = document.createElement("span");
-  probe.style.cssText =
-    "display:inline-block;width:0;height:0;vertical-align:baseline";
+  probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
   tile.after(probe);
   const baseline = probe.getBoundingClientRect().bottom;
   probe.remove();
@@ -56,8 +55,7 @@ for (const card of document.querySelectorAll(".card")) {
       report(element, "reaches outside the card");
     }
     if (ownText(element)) {
-      const scale =
-        element instanceof SVGElement ? element.getScreenCTM().a : 1;
+      const scale = element instanceof SVGElement ? element.getScreenCTM().a : 1;
       const size = Number.parseFloat(getComputedStyle(element).fontSize) * scale;
       if (size < 32 - tolerance) {
         report(element, `has ${size.toFixed(1)} px text`);

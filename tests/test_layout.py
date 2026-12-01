@@ -16,7 +16,10 @@ SCRIPT = Path(__file__).with_name("layout.js")
 def measure(chrome: str, size: str) -> list[str]:
     replies, commits = demo.make(size, 2026)
     pages = cards.build(recap.build(replies, 2026, False, UTC, commits))
-    body = "".join(card for _, card in pages) + f"<script>{SCRIPT.read_text()}</script>"
+    body = (
+        "".join(card["html"] for card in pages)
+        + f"<script>{SCRIPT.read_text()}</script>"
+    )
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder) / "layout.html"
         source.write_text(cards.page("layout", body), encoding="utf-8")

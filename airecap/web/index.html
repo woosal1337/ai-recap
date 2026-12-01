@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>AI Recap</title>
+<style></style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"><i class="on"></i><i></i></div>
+<main class="app" data-view="loading">
+  <section class="view loading" aria-labelledby="loading-title">
+    <div class="splash">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>
+      </span>
+      <h1 id="loading-title">AI Recap</h1>
+      <p class="stage" aria-live="polite">Opening your recap</p>
+      <div class="meter" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <p class="tally"><span class="replies">0</span> replies read<span class="commits" hidden>, <b>0</b> commits</span></p>
+    </div>
+    <p class="promise">Made on this machine from your own logs. Nothing leaves it.</p>
+  </section>
+
+  <section class="view player" aria-label="Your recap, one card at a time" aria-roledescription="carousel" hidden>
+    <div class="segments" role="group" aria-label="Cards"></div>
+    <div class="stagefield">
+      <div class="holder"><div class="deck" aria-live="off"></div></div>
+    </div>
+    <nav class="controls" aria-label="Story controls">
+      <button type="button" class="round" data-action="previous" aria-label="Previous card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="round" data-action="pause" aria-label="Pause">
+        <svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+        <svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      </button>
+      <button type="button" class="round" data-action="next" aria-label="Next card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <p class="caption" aria-live="polite"></p>
+      <button type="button" class="pill" data-action="grid" aria-keyshortcuts="G">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+        <span>All cards</span>
+      </button>
+    </nav>
+  </section>
+
+  <section class="view gallery" aria-labelledby="gallery-title" hidden>
+    <header class="masthead">
+      <div>
+        <h1 id="gallery-title">AI Recap</h1>
+        <p class="lede">Your year with AI, read from the logs on this machine. Nothing left it.</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="pill solid" data-action="replay">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+          Play again
+        </button>
+        <a class="pill" href="recap.json">recap.json</a>
+      </div>
+    </header>
+    <p class="notice" role="status" hidden></p>
+    <ol class="grid"></ol>
+    <p class="fineprint">The spend is an estimate at public API list prices. A subscription bills differently. Keys: arrows to move, Space to pause, G for all cards, Escape to go back.</p>
+  </section>
+
+  <section class="view failure" role="alert" aria-labelledby="failure-title" hidden>
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>
+    </span>
+    <h1 id="failure-title">The recap stopped</h1>
+    <p class="message"></p>
+    <p class="fix"></p>
+  </section>
+</main>
+<script></script>
+</body>
+</html>

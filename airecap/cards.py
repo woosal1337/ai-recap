@@ -1,5 +1,4 @@
 import html
-import json
 from collections.abc import Sequence
 from datetime import date, timedelta
 from math import ceil, cos, floor, pi, sin, sqrt
@@ -88,6 +87,7 @@ ICONS = {
 }
 
 Recap = dict[str, Any]
+Card = dict[str, str]
 Theme = tuple[str, str, str]
 Box = tuple[float, float, float, float]
 
@@ -560,7 +560,7 @@ def radar(traits: dict[str, float], limits: dict[str, float], theme: Theme) -> s
         )
     scores = [max(min(traits.get(key, 0.0) / limits[key], 2) / 2, 0.03) for key in keys]
     parts.append(
-        f'<polygon points="{outline(scores)}" fill="{accent}" fill-opacity="0.32" stroke="{accent}" '
+        f'<polygon class="shape" points="{outline(scores)}" fill="{accent}" fill-opacity="0.32" stroke="{accent}" '
         'stroke-width="5" stroke-linejoin="round"/>'
     )
     for index, key in enumerate(keys):
@@ -656,7 +656,7 @@ def card(
     )
 
 
-def build(recap: Recap) -> list[tuple[str, str]]:
+def build(recap: Recap) -> list[Card]:
     year: int = recap["year"]
     tokens: dict[str, int] = recap["tokens"]
     hours: list[int] = recap["hours"]
@@ -920,11 +920,16 @@ def build(recap: Recap) -> list[tuple[str, str]]:
         ),
     ]
     return [
-        (
-            f"{number:02d}-{slug}",
-            card(number, len(sections), year, slug, theme, label, story, visual, note),
-        )
-        for number, (slug, theme, label, story, visual, note) in enumerate(
+        {
+            "slug": f"{number:02d}-{slug}",
+            "label": label,
+            "background": theme[0],
+            "accent": theme[1],
+            "html": card(
+                number, len(sections), year, slug, theme, label, story, visual, after
+            ),
+        }
+        for number, (slug, theme, label, story, visual, after) in enumerate(
             sections, start=1
         )
     ]
@@ -936,18 +941,3 @@ def page(title: str, body: str) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>{esc(title)}</title><style>{STYLE.read_text()}</style></head><body>{body}</body></html>"
     )
-
-
-def index(recap: Recap, cards: list[tuple[str, str]]) -> str:
-    figures = "".join(
-        f'<figure aria-label="{esc(slug)}">{card}</figure>' for slug, card in cards
-    )
-    data = {key: value for key, value in recap.items() if key != "days"}
-    body = (
-        f'<main class="index"><h1>{PRODUCT} {esc(recap["year"])}</h1>'
-        "<p>Made on this machine from local logs. Nothing left the machine. "
-        "The PNG files in the cards folder are the share cards. The spend is an estimate at API list prices.</p>"
-        f'<div class="grid">{figures}</div>'
-        f"<details><summary>Data</summary><pre>{esc(json.dumps(data, indent=2))}</pre></details></main>"
-    )
-    return page(f"{PRODUCT} {recap['year']}", body)

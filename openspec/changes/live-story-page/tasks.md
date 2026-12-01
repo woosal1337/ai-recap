@@ -20,16 +20,16 @@
 
 ## 3. Live page
 
-- [ ] 3.1 Test the progress file: stages, atomic write, and the error stage
-- [ ] 3.2 Write the progress file from the log reader, the git reader, and the PNG step
-- [ ] 3.3 Test that the command writes `index.html`, `progress.js`, and `recap-data.js`, and that `--no-open` opens no browser
-- [ ] 3.4 Set up Biome for the JavaScript and the CSS, and add its checks to `PROJECT.json`
-- [ ] 3.5 Build the page shell with the loading view
-- [ ] 3.6 Build the story view: scale, segments, timer, pause, keys, tap zones, and the address fragment
-- [ ] 3.7 Add the motion under the `play` class, and the reduced-motion path
-- [ ] 3.8 Build the all-cards view with the save links
-- [ ] 3.9 Show one progress line on a terminal, and one line for each stage without a terminal
-- [ ] 3.10 Open the page in a real browser during a real run, and check each control
+- [x] 3.1 Test the progress file: stages, atomic write, and the error stage
+- [x] 3.2 Write the progress file from the log reader, the git reader, and the PNG step
+- [x] 3.3 Test that the command writes `index.html`, `progress.js`, and `recap-data.js`, and that `--no-open` opens no browser
+- [x] 3.4 Set up Biome for the JavaScript and the CSS, and add its checks to `PROJECT.json`
+- [x] 3.5 Build the page shell with the loading view
+- [x] 3.6 Build the story view: scale, segments, timer, pause, keys, tap zones, and the address fragment
+- [x] 3.7 Add the motion under the `play` class, and the reduced-motion path
+- [x] 3.8 Build the all-cards view with the save links
+- [x] 3.9 Show one progress line on a terminal, and one line for each stage without a terminal
+- [x] 3.10 Open the page in a real browser during a real run, and check each control
 
 ## 4. Ready for other people
 

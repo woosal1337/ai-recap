@@ -10,6 +10,7 @@ Checked on 2026-12-01.
 | Format and lint | Ruff | 0.17.4 | The foundation default for Python |
 | Types | mypy | 2.4.1 | The foundation default for Python |
 | Unused code | vulture | 2.16 | The foundation default for Python |
+| Page format and lint | Biome | 2.6.9 | One tool formats and lints the JavaScript and the CSS. The rule `style/noDescendingSpecificity` is off: the page styles the cards and its own views with scoped selectors, and the rule flags unrelated selectors that end in the same element. |
 | Tests | `unittest` | standard library | No dependency |
 
 ## Chrome

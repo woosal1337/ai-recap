@@ -1,4 +1,5 @@
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -90,7 +91,9 @@ def parse(output: str, repo: str) -> list[Commit]:
     return commits
 
 
-def read(folders: set[str], year: int) -> list[Commit]:
+def read(
+    folders: set[str], year: int, report: Callable[[int, int, int], None] | None = None
+) -> list[Commit]:
     repos = repositories(folders)
     authors = sorted(
         {
@@ -102,7 +105,7 @@ def read(folders: set[str], year: int) -> list[Commit]:
     if not authors:
         return []
     commits: dict[str, Commit] = {}
-    for repo in repos:
+    for done, repo in enumerate(repos, start=1):
         output = run(
             repo,
             "log",
@@ -117,4 +120,6 @@ def read(folders: set[str], year: int) -> list[Commit]:
         )
         for commit in parse(output or "", str(repo)):
             commits.setdefault(commit.sha, commit)
+        if report:
+            report(done, len(repos), len(commits))
     return list(commits.values())

@@ -68,6 +68,35 @@ On each card, no element SHALL reach outside the card, no text SHALL be under 32
 
 ## MODIFIED Requirements
 
+### Requirement: Read local Claude Code logs for one year
+
+The command SHALL read the Claude Code session logs in the given folder, `~/.claude/projects` by default, and SHALL count only the assistant replies whose local date falls in the given year. It SHALL count each API reply one time, also when the logs repeat it on split lines or in a copied session, and SHALL keep the largest token count of the repeated lines.
+
+#### Scenario: A reply repeated across lines and files
+
+- **WHEN** one reply appears on two lines of one session with output tokens 5 and 80, and again in a copied session
+- **THEN** the recap counts one reply with 80 output tokens and counts its tool call one time
+
+#### Scenario: Replies outside the year
+
+- **WHEN** a reply has a local date in another year
+- **THEN** the recap leaves it out of every number
+
+#### Scenario: No log folder
+
+- **WHEN** the log folder does not exist
+- **THEN** the command writes nothing, prints the missing path, and exits with code 1
+
+#### Scenario: No replies in the year
+
+- **WHEN** the log folder holds no reply for the given year
+- **THEN** the command writes no `recap.json` and no card, puts the error and the fix in `progress.js`, says that it found no replies, and exits with code 1
+
+#### Scenario: A malformed line
+
+- **WHEN** a line is not valid JSON, or a token field is not a whole number
+- **THEN** the recap skips the line or counts the field as 0, and the run goes on
+
 ### Requirement: Write a fixed set of share cards
 
 The command SHALL write `index.html`, `recap.json`, `recap-data.js`, `progress.js`, and thirteen PNG cards of 1080 by 1920 pixels, in a fixed order and layout for every person. A missing value SHALL show a dash. Before it writes the cards, the command SHALL remove the numbered card files of an earlier run in the same folder. The Shipped card SHALL show the added lines in green and the removed lines in red, each with its sign. When no Chrome or Chromium exists, the command SHALL still write the page and `recap.json`, and SHALL say how to get the PNG cards.

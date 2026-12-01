@@ -11,6 +11,7 @@ from unittest import mock
 
 from airecap import cards, claude_code, demo, git, prices, recap
 from airecap.__main__ import main
+from airecap.progress import Progress
 
 SECRETS = ("SECRET-PROMPT", "SECRET-ANSWER", "SECRET-FILE", "secret-project")
 
@@ -74,6 +75,18 @@ def user(stamp: str) -> str:
             "message": {"role": "user", "content": "SECRET-PROMPT"},
         }
     )
+
+
+def htmls(data: dict[str, object]) -> dict[str, str]:
+    return {card["slug"]: card["html"] for card in cards.build(data)}
+
+
+def run(*argv: str) -> int:
+    with (
+        contextlib.redirect_stdout(io.StringIO()),
+        contextlib.redirect_stderr(io.StringIO()),
+    ):
+        return main(["--no-open", *argv])
 
 
 def write_logs(root: Path, files: dict[str, list[str]]) -> None:
@@ -244,12 +257,12 @@ class BuildTest(unittest.TestCase):
         )
 
     def test_makes_thirteen_cards(self) -> None:
-        pages = cards.build(recap.build(self.replies(), 2026, False, UTC))
-        self.assertEqual([slug for slug, _ in pages][-1], "13-summary")
+        pages = htmls(recap.build(self.replies(), 2026, False, UTC))
+        self.assertEqual(list(pages)[-1], "13-summary")
         self.assertEqual(len(pages), 13)
-        self.assertIn("No commits of yours", dict(pages)["09-shipped"])
+        self.assertIn("No commits of yours", pages["09-shipped"])
         self.assertIn(
-            f"<small>Best month</small><b>{cards.DASH}</b>", dict(pages)["09-shipped"]
+            f"<small>Best month</small><b>{cards.DASH}</b>", pages["09-shipped"]
         )
 
     def test_folds_unknown_models_and_extensions(self) -> None:
@@ -268,13 +281,13 @@ class BuildTest(unittest.TestCase):
     def test_spend_shows_a_dash_without_prices(self) -> None:
         line = assistant("m1", "2026-03-02T10:00:00Z", model="claude-opus-9-9")
         replies = [reply for reply in [claude_code.parse(line)] if reply is not None]
-        spend = dict(cards.build(recap.build(replies, 2026, False, UTC)))["04-spend"]
+        spend = htmls(recap.build(replies, 2026, False, UTC))["04-spend"]
         self.assertIn(cards.DASH, spend)
         self.assertIn("Replies on a model without a price: 1.", spend)
 
     def test_shipped_card_shows_signed_lines_in_color(self) -> None:
         replies, commits = demo.make("sparse", 2026)
-        pages = dict(cards.build(recap.build(replies, 2026, False, UTC, commits)))
+        pages = htmls(recap.build(replies, 2026, False, UTC, commits))
         self.assertRegex(pages["09-shipped"], r'class="add">\+[\d.]+K<')
         self.assertRegex(pages["09-shipped"], r'class="del">−[\d.]+K<')
         style = cards.STYLE.read_text()
@@ -283,7 +296,7 @@ class BuildTest(unittest.TestCase):
 
     def test_counts_read_as_words(self) -> None:
         replies, commits = demo.make("tiny", 2026)
-        pages = dict(cards.build(recap.build(replies, 2026, False, UTC, commits)))
+        pages = htmls(recap.build(replies, 2026, False, UTC, commits))
         self.assertIn("1 day</b></span>, across <b>1 session</b>", pages["01-cover"])
         self.assertIn("under an hour", pages["02-time"])
 
@@ -373,21 +386,15 @@ class DemoTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             for size in ("full", "sparse", "tiny"):
                 out = Path(folder) / size
-                with (
-                    contextlib.redirect_stdout(io.StringIO()),
-                    contextlib.redirect_stderr(io.StringIO()),
-                ):
-                    code = main(
-                        [
-                            "--demo",
-                            *([] if size == "full" else [size]),
-                            "--source",
-                            str(Path(folder) / "missing"),
-                            "--out",
-                            str(out),
-                            "--no-png",
-                        ]
-                    )
+                code = run(
+                    "--demo",
+                    *([] if size == "full" else [size]),
+                    "--source",
+                    str(Path(folder) / "missing"),
+                    "--out",
+                    str(out),
+                    "--no-png",
+                )
                 self.assertEqual(code, 0)
                 replies[size] = json.loads((out / "recap.json").read_text())["replies"]
         self.assertGreater(replies["full"], 1000)
@@ -396,6 +403,103 @@ class DemoTest(unittest.TestCase):
 
     def test_the_same_seed_gives_the_same_recap(self) -> None:
         self.assertEqual(demo.make("sparse", 2026), demo.make("sparse", 2026))
+
+
+class ProgressTest(unittest.TestCase):
+    def read(self, folder: Path) -> dict[str, object]:
+        text = (folder / "progress.js").read_text()
+        self.assertTrue(text.startswith("__airecapProgress(") and text.endswith(");\n"))
+        return json.loads(text[len("__airecapProgress(") : -3])
+
+    def test_writes_each_stage_and_skips_fast_repeats(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            progress = Progress(Path(folder), io.StringIO())
+            progress.update("read", 0.1, replies=5)
+            progress.update("read", 0.2, replies=9)
+            self.assertEqual(self.read(Path(folder))["replies"], 5)
+            progress.update("git", 0.75, commits=3)
+            state = self.read(Path(folder))
+            self.assertEqual((state["stage"], state["replies"]), ("git", 9))
+            self.assertEqual(
+                sorted(path.name for path in Path(folder).iterdir()), ["progress.js"]
+            )
+
+    def test_error_stage_holds_the_message_and_the_fix(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            progress = Progress(Path(folder), io.StringIO())
+            progress.update("read", 0.4)
+            progress.fail("It broke.", "Run it again.")
+            state = self.read(Path(folder))
+        self.assertEqual(
+            (state["stage"], state["message"], state["fix"], state["fraction"]),
+            ("error", "It broke.", "Run it again.", 0.4),
+        )
+
+    def test_terminal_gets_one_line_for_each_stage(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            terminal = io.StringIO()
+            progress = Progress(Path(folder), terminal)
+            for fraction in (0.1, 0.5, 0.7):
+                progress.update("read", fraction)
+            progress.update("done", 1.0)
+        self.assertEqual(terminal.getvalue(), "Reading your logs ...\nDone ...\n")
+
+
+class CommandTest(unittest.TestCase):
+    def test_writes_the_page_and_its_data_files(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("webbrowser.open") as browser,
+        ):
+            out = Path(folder)
+            (out / "recap-data.js").write_text("old")
+            code = run("--demo", "tiny", "--out", folder, "--no-png")
+            names = {path.name for path in out.iterdir()}
+            data = (out / "recap-data.js").read_text()
+            state = json.loads((out / "progress.js").read_text()[18:-3])
+        self.assertEqual(code, 0)
+        browser.assert_not_called()
+        self.assertEqual(
+            names, {"index.html", "progress.js", "recap-data.js", "recap.json"}
+        )
+        self.assertTrue(data.startswith("__airecapData("))
+        self.assertEqual(json.loads(data[14:-3])["cards"][0]["slug"], "01-cover")
+        self.assertEqual(state["stage"], "done")
+
+    def test_opens_the_page_unless_told_not_to(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("webbrowser.open", return_value=True) as browser,
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            code = main(["--demo", "tiny", "--out", folder, "--no-png"])
+        self.assertEqual(code, 0)
+        browser.assert_called_once()
+        self.assertTrue(browser.call_args[0][0].endswith("/index.html"))
+
+    def test_a_year_without_replies_shows_the_error_on_the_page(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "logs"
+            write_logs(root, {"p/s.jsonl": [assistant("m1", "2025-03-02T10:00:00Z")]})
+            out = Path(folder) / "out"
+            code = run("--year", "2026", "--source", str(root), "--out", str(out))
+            state = json.loads((out / "progress.js").read_text()[18:-3])
+            names = {path.name for path in out.iterdir()}
+        self.assertEqual(code, 1)
+        self.assertEqual(state["stage"], "error")
+        self.assertIn("No Claude Code replies in 2026.", state["message"])
+        self.assertEqual(names, {"index.html", "progress.js"})
+
+    def test_png_cards_show_the_final_state(self) -> None:
+        style = cards.STYLE.read_text()
+        self.assertNotIn("animation", style)
+        self.assertNotIn("transition", style)
+        page_style = (cards.STYLE.parent / "web" / "page.css").read_text()
+        self.assertIn(".play .label", page_style)
+        replies, commits = demo.make("tiny", 2026)
+        for card in cards.build(recap.build(replies, 2026, False, UTC, commits)):
+            self.assertNotRegex(card["html"], r'class="[^"]*\bplay\b')
 
 
 class PrivacyTest(unittest.TestCase):
@@ -412,26 +516,15 @@ class PrivacyTest(unittest.TestCase):
                     ]
                 },
             )
-            with (
-                contextlib.redirect_stdout(io.StringIO()),
-                contextlib.redirect_stderr(io.StringIO()),
-            ):
-                code = main(
-                    [
-                        "--year",
-                        "2026",
-                        "--source",
-                        str(root),
-                        "--out",
-                        str(out),
-                        "--no-png",
-                    ]
-                )
+            code = run(
+                "--year", "2026", "--source", str(root), "--out", str(out), "--no-png"
+            )
             self.assertEqual(code, 0)
-            written = (out / "index.html").read_text() + (
-                out / "recap.json"
-            ).read_text()
-        for secret in SECRETS:
+            written = "".join(
+                (out / name).read_text()
+                for name in ("index.html", "recap.json", "recap-data.js", "progress.js")
+            )
+        for secret in (*SECRETS, folder):
             self.assertNotIn(secret, written)
 
 

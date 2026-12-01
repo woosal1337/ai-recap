@@ -2,13 +2,17 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import UTC, date, datetime
+import webbrowser
+from datetime import UTC, date, datetime, tzinfo
 from pathlib import Path
 
-from . import cards, claude_code, demo, git, png, recap
+from . import cards, claude_code, demo, git, page, png, recap
+from .claude_code import Reply
+from .git import Commit
+from .progress import Progress
 
 
-def arguments(argv: list[str]) -> argparse.Namespace:
+def arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="airecap",
         description="Make a year-in-review of your AI tool use from local logs.",
@@ -34,7 +38,7 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         help="show project folder names on the cards",
     )
     parser.add_argument(
-        "--no-png", action="store_true", help="write the HTML page only"
+        "--no-png", action="store_true", help="write the page and recap.json only"
     )
     parser.add_argument(
         "--chrome", help="the path of a Chrome or Chromium binary for the PNG cards"
@@ -43,6 +47,11 @@ def arguments(argv: list[str]) -> argparse.Namespace:
         "--no-git",
         action="store_true",
         help="skip the local git history of the repos where AI worked",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="do not open the page in the browser, for scripts and agents",
     )
     parser.add_argument(
         "--demo",
@@ -54,7 +63,99 @@ def arguments(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str]) -> int:
+def open_page(path: Path) -> None:
+    try:
+        opened = webbrowser.open(path.resolve().as_uri())
+    except webbrowser.Error:
+        opened = False
+    if not opened:
+        print(f"Open {path} in a browser to watch the recap.", file=sys.stderr)
+
+
+def collect(
+    options: argparse.Namespace, progress: Progress
+) -> tuple[list[Reply], list[Commit], tzinfo | None]:
+    if options.demo:
+        replies, commits = demo.make(options.demo, options.year)
+        progress.update("read", 0.7, replies=len(replies))
+        progress.update("git", 0.85, commits=len(commits))
+        return replies, commits, UTC
+    replies = claude_code.read(
+        options.source,
+        datetime(options.year, 1, 1).timestamp(),
+        lambda done, total, found: progress.update(
+            "read", 0.7 * done / total, replies=found
+        ),
+    )
+    if options.no_git:
+        return replies, [], None
+    commits = git.read(
+        {reply.cwd for reply in replies},
+        options.year,
+        lambda done, total, found: progress.update(
+            "git", 0.7 + 0.15 * done / total, commits=found
+        ),
+    )
+    return replies, commits, None
+
+
+def finish(progress: Progress, index: Path, message: str, fix: str) -> int:
+    progress.update("done", 1.0, message=message, fix=fix)
+    print(f"{message} {fix}", file=sys.stderr)
+    print(index)
+    return 0
+
+
+def make(options: argparse.Namespace, out: Path, progress: Progress) -> int:
+    replies, commits, zone = collect(options, progress)
+    data = recap.build(replies, options.year, options.show_projects, zone, commits)
+    if not data["replies"]:
+        message = f"No {claude_code.NAME} replies in {options.year}."
+        fix = "Claude Code removes old logs. Check the year, or give the log folder with --source."
+        progress.fail(message, fix)
+        print(f"{message} {fix}", file=sys.stderr)
+        return 1
+    made = cards.build(data)
+    (out / "recap.json").write_text(json.dumps(data, indent=2) + "\n", "utf-8")
+    (out / page.DATA).write_text(page.data(data, made), "utf-8")
+    progress.update("story", 0.85)
+    index = out / "index.html"
+    if options.no_png:
+        return finish(
+            progress,
+            index,
+            "The PNG cards were skipped.",
+            "Run without --no-png to make them.",
+        )
+    chrome = png.find_chrome(options.chrome)
+    if chrome is None:
+        return finish(
+            progress,
+            index,
+            "No Chrome or Chromium found, so no PNG cards.",
+            "Give one with --chrome PATH.",
+        )
+    try:
+        shots = png.render(
+            chrome,
+            {card["slug"]: cards.page(card["slug"], card["html"]) for card in made},
+            out / "cards",
+            lambda done, total: progress.update("png", 0.85 + 0.15 * done / total),
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        progress.fail(
+            "The PNG cards failed.", "Check the --chrome path, or run with --no-png."
+        )
+        print(f"The PNG cards failed: {error}", file=sys.stderr)
+        return 1
+    progress.update("done", 1.0, cards=len(shots))
+    print(index)
+    for shot in shots:
+        print(shot)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
     options = arguments(argv)
     if not options.demo and not options.source.is_dir():
         print(
@@ -63,53 +164,22 @@ def main(argv: list[str]) -> int:
         )
         return 1
     out: Path = options.out or Path(f"ai-recap-{options.year}")
-    if options.demo:
-        replies, commits = demo.make(options.demo, options.year)
-        zone = UTC
-    else:
-        print(
-            f"Reading {claude_code.NAME} logs in {options.source} ...", file=sys.stderr
-        )
-        replies = claude_code.read(
-            options.source, datetime(options.year, 1, 1).timestamp()
-        )
-        commits = (
-            []
-            if options.no_git
-            else git.read({reply.cwd for reply in replies}, options.year)
-        )
-        zone = None
-    data = recap.build(replies, options.year, options.show_projects, zone, commits)
-    if not data["replies"]:
-        print(f"No {claude_code.NAME} replies in {options.year}.", file=sys.stderr)
-        return 1
-    pages = cards.build(data)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "recap.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    (out / "index.html").write_text(cards.index(data, pages), encoding="utf-8")
-    print(out / "index.html")
-    if options.no_png:
-        return 0
-    chrome = png.find_chrome(options.chrome)
-    if chrome is None:
-        print(
-            "No Chrome or Chromium found, so no PNG cards. Give one with --chrome.",
-            file=sys.stderr,
-        )
-        return 0
+    (out / page.DATA).unlink(missing_ok=True)
+    progress = Progress(out, sys.stderr)
+    progress.update("read", 0.0)
+    (out / "index.html").write_text(page.index(), "utf-8")
+    if not options.no_open:
+        open_page(out / "index.html")
     try:
-        shots = png.render(
-            chrome,
-            {slug: cards.page(slug, card) for slug, card in pages},
-            out / "cards",
+        return make(options, out, progress)
+    except Exception:
+        progress.fail(
+            "The recap stopped with an error.",
+            "Read the message in the terminal, then run the command again.",
         )
-    except (OSError, subprocess.SubprocessError) as error:
-        print(f"The PNG cards failed: {error}", file=sys.stderr)
-        return 1
-    for shot in shots:
-        print(shot)
-    return 0
+        raise
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

@@ -11,6 +11,7 @@ The checks `spec`, `secrets`, `format`, `source-comments`, `lint`, `markdown`, `
 | Spec | `openspec validate --all --strict` with OpenSpec 2.0.0, through `npx` |
 | Format | `ruff format --check tools airecap tests` with Ruff 0.17.4, through `uvx` |
 | Lint | `ruff check tools airecap tests` with Ruff 0.17.4, through `uvx` |
+| Web | `biome check --error-on-warnings` with Biome 2.6.9, through `npx`, for the JavaScript and the CSS in `airecap/` and `tests/` |
 | Types | `mypy tools airecap` with mypy 2.4.1, through `uvx` |
 | Markdown | `markdownlint-cli2` 0.24.1 with `.markdownlint-cli2.jsonc`, through `npx` |
 | Unused code | `vulture tools airecap` with vulture 2.16, through `uvx` |
