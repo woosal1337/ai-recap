@@ -5,7 +5,7 @@ description: Make a local year-in-review of the person's Claude Code use from th
 
 # AI recap
 
-Make the recap with one command. The command reads the local Claude Code logs. It makes no network call.
+Make the recap with one command. The command reads the local Claude Code logs and the local git history. It makes no network call.
 
 ## Steps
 
@@ -16,15 +16,16 @@ Make the recap with one command. The command reads the local Claude Code logs. I
    PYTHONPATH="SKILL_DIR" python3 -B -m airecap --year YEAR --out "$HOME/ai-recap-YEAR"
    ```
 
-3. Give the command a timeout of 10 minutes. A large log folder takes 1 to 3 minutes.
+3. Give the command a timeout of 10 minutes. A large log folder takes 1 to 3 minutes. The command opens the page in the browser at the start, so the person sees the progress and then the story. Do not pass `--no-open` here.
 4. Add `--show-projects` only when the person asks for project names on the cards.
 5. Read `recap.json` in the output folder. Do not read the log files yourself.
 6. Tell the person the path of `index.html` and of the `cards` folder. Give the minutes, the tokens, the estimated spend, the active days, and the AI type from `recap.json`.
+7. If the person asks to see the cards first, run the same command with `--demo`. It reads no log.
 
 ## Rules
 
 - Do not upload, publish, or send the cards or `recap.json`. The person shares them.
 - Do not quote prompt text, file contents, or project names from the logs.
 - Call the spend an estimate at public API list prices. A subscription bills differently.
-- If the command says that it found no Chrome, tell the person to give a Chrome or Chromium binary with `--chrome PATH`. The HTML page works without it.
+- If the command says that it found no Chrome, tell the person to give a Chrome or Chromium binary with `--chrome PATH`. The page works without it.
 - If the command says that it found no replies, say that Claude Code can remove old transcripts. The `cleanupPeriodDays` setting in `~/.claude/settings.json` sets how many days Claude Code keeps them.

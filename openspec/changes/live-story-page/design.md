@@ -115,6 +115,11 @@ On a terminal, the command shows one progress line that it updates in place. Wit
 - The skill text matches the new command. The skill passes no `--no-open`, so the person sees the page.
 - A run through `docs/publishing.md`, with a list of what remains for the owner. No push and no release.
 
+The run through `docs/publishing.md` on 2026-12-02 found:
+
+- Done: gitleaks finds no leak in the history. The commit check passes. The README, `PROJECT.json`, and `docs/` hold no machine name, private path, or real number from a log. The README follows the writing guide, and its images use the demo data only.
+- For the owner: choose a license, add `LICENSE`, and name it in the README and in `pyproject.toml`. Copy the community files from the foundation template. Set the repository to public. Apply the GitHub settings in the checklist: the ruleset, the merge options, secret scanning with push protection, private vulnerability reporting, Dependabot, and pinned actions.
+
 ## Decisions for docs/decisions
 
 1. **0004: a story page without a server.** Script files as the data channel. Alternatives: a loopback server (a process that must stay alive, a port, and a hang for agents), and a fake loading animation (not honest).

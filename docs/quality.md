@@ -27,11 +27,14 @@ A project that starts from this template replaces `format`, `lint`, `types`, `un
 
 ## Product check
 
-Run the recap on real logs after a change to a reader, the numbers, or the cards. Then look at each PNG card.
+Run the recap on real logs after a change to a reader, the numbers, the cards, or the page. Then look at each PNG card at full size, and at the page in each view.
 
 ```bash
-python3 -m airecap --year 2026 --out /tmp/ai-recap-check
+python3 -m airecap --year 2026 --no-open --out /tmp/ai-recap-check
+python3 -m airecap --demo sparse --no-open --out /tmp/ai-recap-demo
 ```
+
+`tests/test_layout.py` renders the cards of the three demo sizes in headless Chrome and checks the layout rules in [the cards document](cards.md#layout-rules). It runs in the `test` gate. Without Chrome or Chromium it skips and prints that it skipped, and a skipped test is not a pass.
 
 ## Enforcement
 

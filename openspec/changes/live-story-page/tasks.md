@@ -33,11 +33,11 @@
 
 ## 4. Ready for other people
 
-- [ ] 4.1 Add `pyproject.toml` with the `airecap` command and the package data, and test `python3 -m build` or `uv build`
-- [ ] 4.2 Rewrite the README, with demo images only
-- [ ] 4.3 Update the skill, `AGENTS.md`, `docs/cards.md`, `docs/stack.md`, and `docs/quality.md`
-- [ ] 4.4 Write decisions 0004 and 0005
-- [ ] 4.5 Go through `docs/publishing.md` and list what remains for the owner
+- [x] 4.1 Add `pyproject.toml` with the `airecap` command and the package data, and test `python3 -m build` or `uv build`
+- [x] 4.2 Rewrite the README, with demo images only
+- [x] 4.3 Update the skill, `AGENTS.md`, `docs/cards.md`, `docs/stack.md`, and `docs/quality.md`
+- [x] 4.4 Write decisions 0004 and 0005
+- [x] 4.5 Go through `docs/publishing.md` and list what remains for the owner
 
 ## 5. Verification
 

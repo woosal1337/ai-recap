@@ -37,7 +37,7 @@ The recap never reads `user` records, text blocks, tool inputs other than the ed
 
 Claude Code writes one line for each content block of a reply. Each line repeats the usage of the reply.
 A resumed or forked session copies old replies into a new file.
-On one test machine, 351,840 assistant lines held 117,913 unique replies.
+A real log folder can hold three assistant lines or more for each unique reply.
 
 The rules:
 
@@ -48,8 +48,8 @@ The rules:
 ### Retention
 
 Claude Code removes old transcripts. The `cleanupPeriodDays` setting in `~/.claude/settings.json` sets the number of days.
-On one test machine the oldest log was from 2026-10-15, so its 2026 recap covers 15 Oct to 1 Dec.
-The cover card shows the months that hold logs, so a reader sees the gap.
+A recap made in December can thus cover only the last weeks of the year.
+The cover card and the calendar show the dates that hold logs, so a reader sees the gap.
 
 ## Local git
 

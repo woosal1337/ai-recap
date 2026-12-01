@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "airecap"
+version = "0.1.0"
+description = "A local year-in-review of your AI coding tool use, made from your own logs as 9:16 share cards."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+keywords = ["claude-code", "year-in-review", "local-first", "data-visualization"]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+]
+
+[project.scripts]
+airecap = "airecap.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/woosal1337/ai-recap"
+
+[tool.hatch.build.targets.wheel]
+packages = ["airecap"]
+
+[tool.hatch.build.targets.sdist]
+include = ["airecap", "README.md", "pyproject.toml"]
