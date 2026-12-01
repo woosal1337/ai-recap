@@ -6,15 +6,24 @@ from . import cards
 
 WEB = Path(__file__).with_name("web")
 DATA = "recap-data.js"
+GLYPHS = ("doc", "commit", "spark", "save")
 
 
-def index() -> str:
+def index(year: int) -> str:
     style = cards.STYLE.read_text("utf-8") + (WEB / "page.css").read_text("utf-8")
-    script = (WEB / "page.js").read_text("utf-8")
+    worlds = json.dumps([cards.THEMES[name] for name in cards.WORLDS])
+    parts = {
+        "<style></style>": f"<style>{style}</style>",
+        "<script></script>": f"<script>{(WEB / 'page.js').read_text('utf-8')}</script>",
+        '<slot name="opening"></slot>': cards.opening(year),
+        '<slot name="stopped"></slot>': cards.stopped(year),
+        '<slot name="glyphs"></slot>': "".join(cards.icon(name) for name in GLYPHS),
+        'data-worlds=""': f"data-worlds='{worlds}'",
+    }
     shell = (WEB / "index.html").read_text("utf-8")
-    return shell.replace("<style></style>", f"<style>{style}</style>", 1).replace(
-        "<script></script>", f"<script>{script}</script>", 1
-    )
+    for slot, content in parts.items():
+        shell = shell.replace(slot, content, 1)
+    return shell
 
 
 def data(recap: dict[str, Any], made: list[cards.Card]) -> str:

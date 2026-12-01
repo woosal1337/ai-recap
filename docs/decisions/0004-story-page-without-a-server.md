@@ -22,6 +22,6 @@ The page must show the real progress, not an animation that guesses. It opens fr
 
 ## Consequences
 
-- The page works the same when a person opens it after the command ended: it shows the loading view for 1.2 seconds and then the story.
+- The page works the same when a person opens it after the command ended: it shows the loading view for 1.5 seconds and then the story.
 - Chrome, Safari, and Firefox load script files from the same folder of a `file://` page. A browser that refuses them gets a clear message after 5 seconds.
 - The output folder holds two more files, `progress.js` and `recap-data.js`. They follow the same privacy rules as `recap.json`.

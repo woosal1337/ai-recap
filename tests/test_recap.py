@@ -9,7 +9,7 @@ from datetime import UTC
 from pathlib import Path
 from unittest import mock
 
-from airecap import cards, claude_code, demo, git, prices, recap
+from airecap import cards, claude_code, demo, git, page, prices, recap
 from airecap.__main__ import main
 from airecap.progress import Progress
 
@@ -490,6 +490,16 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(state["stage"], "error")
         self.assertIn("No Claude Code replies in 2026.", state["message"])
         self.assertEqual(names, {"index.html", "progress.js"})
+
+    def test_shell_holds_the_loading_card_and_the_error_card(self) -> None:
+        shell = page.index(2026)
+        self.assertNotIn("<slot", shell)
+        self.assertEqual(shell.count('class="card card-cover"'), 1)
+        self.assertEqual(shell.count('class="card card-stopped"'), 1)
+        opening = shell.split('<div class="slide opening on"')[1].split("</section>")[0]
+        self.assertEqual(opening.count("<line "), 365)
+        worlds = json.loads(opening.split("data-worlds='")[1].split("'")[0])
+        self.assertEqual(worlds[-1], list(cards.THEMES["cover"]))
 
     def test_png_cards_show_the_final_state(self) -> None:
         style = cards.STYLE.read_text()

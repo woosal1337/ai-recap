@@ -55,6 +55,20 @@ THEMES = {
     "languages": ("#0b2b3c", "#78d6ff", "#b9d8e6"),
     "summary": ("#111214", "#ffbe5c", "#c9c6bf"),
 }
+STOPPED = ("#1d1d1f", "#ff8a73", "#cfc9c4")
+WORLDS = (
+    "time",
+    "tokens",
+    "spend",
+    "days",
+    "hours",
+    "models",
+    "projects",
+    "shipped",
+    "tools",
+    "languages",
+    "cover",
+)
 TYPE_THEMES = {
     "conductor": ("#24163d", "#b9a2ff", "#d2c8ec"),
     "night": ("#0c1330", "#8fb0ff", "#c2cbe9"),
@@ -83,6 +97,8 @@ ICONS = {
     "terminal": '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M13 15h4"/>',
     "doc": '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
     "commit": '<circle cx="12" cy="12" r="3.5"/><path d="M3 12h5.5M15.5 12H21"/>',
+    "save": '<path d="M12 4.5v11M7 11l5 5 5-5M5.5 19.5h13"/>',
+    "alert": '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     "spark": '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
 }
 
@@ -635,8 +651,7 @@ def diff_stat(added: int, removed: int) -> str:
 
 
 def card(
-    number: int,
-    total: int,
+    count: str,
     year: int,
     slug: str,
     theme: Theme,
@@ -649,9 +664,36 @@ def card(
     return (
         f'<section class="card card-{slug}" style="--bg:{background};--accent:{accent};--tint:{tint}">'
         f'<header class="top"><span class="mark">{PRODUCT} <i>{year}</i></span>'
-        f'<span class="count">{number:02d} / {total:02d}</span></header>'
+        f'<span class="count">{count}</span></header>'
         f'<div class="copy"><div class="label">{esc(label)}</div><p class="story">{story}</p>{after}</div>'
         f'<div class="visual">{visual}</div></section>'
+    )
+
+
+def opening(year: int) -> str:
+    theme = THEMES[WORLDS[0]]
+    return card(
+        "",
+        year,
+        "cover",
+        theme,
+        f"Your {year} with AI",
+        "",
+        year_ring(year, {}, None, None, theme),
+        remark("Everything stays on this machine."),
+    )
+
+
+def stopped(year: int) -> str:
+    return card(
+        "",
+        year,
+        "stopped",
+        STOPPED,
+        "The recap stopped",
+        f'{icon("alert")}<span class="message"></span>',
+        year_ring(year, {}, None, None, STOPPED),
+        remark(""),
     )
 
 
@@ -925,7 +967,14 @@ def build(recap: Recap) -> list[Card]:
             "background": theme[0],
             "accent": theme[1],
             "html": card(
-                number, len(sections), year, slug, theme, label, story, visual, after
+                f"{number:02d} / {len(sections):02d}",
+                year,
+                slug,
+                theme,
+                label,
+                story,
+                visual,
+                after,
             ),
         }
         for number, (slug, theme, label, story, visual, after) in enumerate(

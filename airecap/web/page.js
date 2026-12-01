@@ -1,34 +1,46 @@
 const POLL = 300;
-const SPLASH = 1200;
+const SPLASH = 1500;
 const PATIENCE = 5000;
 const HOLD = 220;
 const COUNT = 1100;
+const TURN = 2600;
+const SETTLE = 750;
+const LONG = 150;
+const TAIL = 16;
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const NUMBER = /^([$+−]?)(\d[\d,]*)(\.\d+)?([KMBT%]?)$/;
-const WORDS = {
-  read: "Reading your logs",
-  git: "Counting your commits",
-  story: "Drawing your cards",
-  png: "Drawing your cards",
-  done: "Your recap is ready",
-  error: "The recap stopped",
-};
 
 const root = document.documentElement;
 const app = document.querySelector(".app");
-const views = {
-  loading: document.querySelector(".loading"),
-  story: document.querySelector(".player"),
-  gallery: document.querySelector(".gallery"),
-  failure: document.querySelector(".failure"),
-};
-const meter = document.querySelector(".meter");
+const player = document.querySelector(".player");
+const gallery = document.querySelector(".gallery");
+const sections = { loading: player, story: player, failure: player, gallery };
 const deck = document.querySelector(".deck");
 const segmentRow = document.querySelector(".segments");
+const controls = document.querySelector(".controls");
 const stagefield = document.querySelector(".stagefield");
 const caption = document.querySelector(".caption");
+const status = document.querySelector(".status");
 const grid = document.querySelector(".grid");
 const notice = document.querySelector(".notice");
 const tones = [...document.querySelectorAll(".backdrop i")];
+const glyphs = [...document.querySelector(".glyphs").content.children];
+const opening = document.querySelector(".opening");
+const stopped = document.querySelector(".stopped");
+const ring = {
+  card: opening.firstElementChild,
+  ticks: [...opening.querySelectorAll(".art line")],
+  months: [...opening.querySelectorAll(".art text")].slice(0, 12),
+  sentence: opening.querySelector(".story"),
+  worlds: JSON.parse(opening.dataset.worlds),
+};
+ring.rays = ring.ticks.map((tick) => {
+  const [x, y, x2, y2] = ["x1", "y1", "x2", "y2"].map((name) =>
+    Number(tick.getAttribute(name)),
+  );
+  const size = Math.hypot(x2 - x, y2 - y);
+  return { x, y, dx: (x2 - x) / size, dy: (y2 - y) / size, size };
+});
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 const state = {
@@ -37,7 +49,19 @@ const state = {
   data: null,
   asked: false,
   heard: false,
+  worked: false,
+  ready: false,
+  handover: false,
   opened: performance.now(),
+  clock: performance.now(),
+  turned: performance.now(),
+  world: 0,
+  shown: 0,
+  target: 0,
+  lit: 0,
+  leave: 0,
+  frame: 0,
+  phrase: "",
   index: 0,
   paused: false,
   held: false,
@@ -65,16 +89,19 @@ const show = (name) => {
   if (state.view === name) {
     return;
   }
-  const leaving = views[state.view];
-  leaving.classList.add("leaving");
-  setTimeout(
-    () => {
-      leaving.hidden = true;
-      leaving.classList.remove("leaving");
-    },
-    still.matches ? 0 : 360,
-  );
-  views[name].hidden = false;
+  const leaving = sections[state.view];
+  const entering = sections[name];
+  if (leaving !== entering) {
+    leaving.classList.add("leaving");
+    setTimeout(
+      () => {
+        leaving.hidden = true;
+        leaving.classList.remove("leaving");
+      },
+      still.matches ? 0 : 360,
+    );
+    entering.hidden = false;
+  }
   app.dataset.view = name;
   state.view = name;
   if (name === "story") {
@@ -82,7 +109,7 @@ const show = (name) => {
   }
   if (name === "gallery") {
     thumbs();
-    views.gallery.scrollTop = 0;
+    gallery.scrollTop = 0;
   }
 };
 
@@ -100,30 +127,165 @@ const write = (element, text) => {
   );
 };
 
-const fail = (message, fix) => {
-  write(views.failure.querySelector(".message"), message);
-  write(views.failure.querySelector(".fix"), fix);
-  show("failure");
-};
-
-const paint = (color) => {
+const paint = (tone, glow) => {
   state.tone = 1 - state.tone;
-  tones[state.tone].style.setProperty("--tone", color);
-  tones[state.tone].classList.add("on");
+  const layer = tones[state.tone];
+  layer.style.setProperty("--tone", tone);
+  layer.style.setProperty("--glow", glow);
+  layer.classList.add("on");
   tones[1 - state.tone].classList.remove("on");
 };
 
-const heard = (progress) => {
-  views.loading.querySelector(".stage").textContent =
-    WORDS[progress.stage] ?? WORDS.read;
-  const percent = Math.round(progress.fraction * 100);
-  meter.firstElementChild.style.transform = `scaleX(${progress.fraction})`;
-  meter.setAttribute("aria-valuenow", String(percent));
-  views.loading.querySelector(".replies").textContent =
-    progress.replies.toLocaleString("en-US");
-  const commits = views.loading.querySelector(".commits");
-  commits.hidden = !progress.commits;
-  commits.querySelector("b").textContent = progress.commits.toLocaleString("en-US");
+const fail = (message, fix) => {
+  cancelAnimationFrame(state.frame);
+  write(stopped.querySelector(".message"), message);
+  write(stopped.querySelector(".note"), fix);
+  const world = getComputedStyle(stopped.firstElementChild);
+  paint(world.getPropertyValue("--bg"), world.getPropertyValue("--accent"));
+  stopped.hidden = false;
+  void stopped.offsetWidth;
+  stopped.classList.add("on");
+  opening.classList.remove("on");
+  show("failure");
+};
+
+const turn = (index, now) => {
+  const [background, accent, tint] = ring.worlds[index];
+  ring.card.style.setProperty("--bg", background);
+  ring.card.style.setProperty("--accent", accent);
+  ring.card.style.setProperty("--tint", tint);
+  paint(background, accent);
+  state.world = index;
+  state.turned = now;
+};
+
+const phrase = (progress) => {
+  const plain = (key, before) => ({ key, before, glyph: 0, value: "", after: "" });
+  if (progress.stage === "read") {
+    const replies = `${progress.replies.toLocaleString("en-US")} replies`;
+    return progress.replies
+      ? {
+          key: "read",
+          before: "Reading your logs. ",
+          glyph: 0,
+          value: replies,
+          after: " so far.",
+        }
+      : plain("look", "Reading your logs.");
+  }
+  if (progress.stage === "git") {
+    const commits = `${progress.commits.toLocaleString("en-US")} commits`;
+    return progress.commits
+      ? {
+          key: "git",
+          before: "Counting your commits. ",
+          glyph: 1,
+          value: commits,
+          after: " so far.",
+        }
+      : plain("seek", "Counting your commits.");
+  }
+  return state.worked
+    ? { key: "draw", before: "Drawing ", glyph: 2, value: "your cards", after: "." }
+    : { key: "open", before: "Opening ", glyph: 2, value: "your recap", after: "." };
+};
+
+const say = (progress) => {
+  const words = phrase(progress);
+  if (words.key === state.phrase) {
+    const value = ring.sentence.querySelector("b");
+    if (value) {
+      value.textContent = words.value;
+    }
+    return;
+  }
+  state.phrase = words.key;
+  const parts = [words.before];
+  if (words.value) {
+    const hold = document.createElement("span");
+    hold.className = "val";
+    const value = document.createElement("b");
+    value.textContent = words.value;
+    hold.append(glyphs[words.glyph].cloneNode(true), value);
+    parts.push(hold, words.after);
+  }
+  ring.sentence.replaceChildren(...parts);
+  status.textContent = `${words.before}${words.value}`.trim();
+  if (!still.matches) {
+    ring.sentence.animate(
+      [
+        { opacity: 0, transform: "translateY(0.18em)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 560, easing: EASE },
+    );
+  }
+};
+
+const reach = (index, grown) => {
+  const ray = ring.rays[index];
+  const length = ray.size + (LONG - ray.size) * grown;
+  ring.ticks[index].setAttribute("x2", (ray.x + ray.dx * length).toFixed(1));
+  ring.ticks[index].setAttribute("y2", (ray.y + ray.dy * length).toFixed(1));
+};
+
+const sweep = (now) => {
+  const elapsed = Math.min(now - state.clock, 64);
+  state.clock = now;
+  const gap = state.target - state.shown;
+  const pull = 1 - Math.exp(-elapsed / (state.ready ? 160 : 300));
+  state.shown = gap < 0.0005 ? state.target : state.shown + gap * pull;
+  const lit = Math.round(state.shown * ring.ticks.length);
+  if (lit > state.lit) {
+    ring.ticks[state.lit - 1]?.classList.remove("head");
+    for (let index = state.lit; index < lit; index += 1) {
+      ring.ticks[index].classList.add("lit");
+    }
+    for (let index = Math.max(state.lit - TAIL, 0); index < lit; index += 1) {
+      reach(index, Math.min((lit - index) / TAIL, 1));
+    }
+    ring.ticks[lit - 1].classList.add("head");
+    const month = Math.min(Math.floor(state.shown * 12), 11);
+    ring.months.forEach((letter, place) => {
+      letter.classList.toggle("now", place === month);
+    });
+    opening.setAttribute("aria-valuenow", String(Math.round(state.shown * 100)));
+    state.lit = lit;
+  }
+  if (state.ready) {
+    if (state.shown >= 0.999 && now >= state.leave) {
+      start();
+      return;
+    }
+  } else if (!still.matches && now - state.turned > TURN) {
+    const last = ring.worlds.length - 2;
+    const next = Math.min(Math.floor(state.shown * (last + 1)), last);
+    if (next !== state.world) {
+      turn(next, now);
+    }
+  }
+  state.frame = requestAnimationFrame(sweep);
+};
+
+const finish = () => {
+  const now = performance.now();
+  const home = ring.worlds.length - 1;
+  state.leave = now + (state.world === home ? 320 : SETTLE);
+  if (state.world !== home) {
+    opening.classList.add("settling");
+    turn(home, now);
+  }
+  const place = (art) => {
+    const frame = art.closest(".card").getBoundingClientRect();
+    return ((art.getBoundingClientRect().top - frame.top) * 1080) / frame.width;
+  };
+  const mine = opening.querySelector(".art");
+  const cover = state.slides[0]?.querySelector(".card-cover .art");
+  if (cover) {
+    mine.style.transform = `translateY(${(place(cover) - place(mine)).toFixed(1)}px)`;
+  }
+  state.target = 1;
+  state.ready = true;
 };
 
 const saves = () => {
@@ -136,7 +298,7 @@ const saves = () => {
   for (const link of state.saves) {
     link.hidden = over && !ready;
     link.setAttribute("aria-disabled", String(!ready));
-    link.textContent = ready ? "Save PNG" : "Saving…";
+    link.title = ready ? "Save PNG" : "The PNG is not ready yet";
     if (ready) {
       link.href = `cards/${link.dataset.slug}.png`;
     }
@@ -149,7 +311,13 @@ const saves = () => {
 window.__airecapProgress = (progress) => {
   state.heard = true;
   state.progress = progress;
-  heard(progress);
+  if (progress.stage === "read" || progress.stage === "git") {
+    state.worked = true;
+  }
+  if (progress.stage !== "error" && !state.ready) {
+    state.target = Math.max(state.target, Math.min(progress.fraction, 0.985));
+    say(progress);
+  }
   if (["story", "png", "done"].includes(progress.stage) && !state.asked) {
     state.asked = true;
     load("recap-data.js");
@@ -274,6 +442,8 @@ const play = (card) => {
   if (!card.dataset.measured) {
     lines(card);
   }
+  card.classList.toggle("handed", state.handover);
+  state.handover = false;
   void card.offsetWidth;
   card.classList.add("play");
   for (const value of card.querySelectorAll(".story b")) {
@@ -301,6 +471,7 @@ const go = (index) => {
   state.index = target;
   state.slides.forEach((slide, place) => {
     const on = place === target;
+    slide.classList.toggle("steady", on && state.handover);
     slide.classList.toggle("on", on);
     slide.setAttribute("aria-hidden", String(!on));
     slide.inert = !on;
@@ -312,7 +483,7 @@ const go = (index) => {
   });
   restart(state.segments[target]);
   const card = state.data.cards[target];
-  paint(card.background);
+  paint(card.background, card.accent);
   const where = document.createElement("span");
   where.className = "sr";
   where.textContent = `Card ${target + 1} of ${total}: `;
@@ -337,8 +508,8 @@ const previous = () => go(state.index - 1);
 
 const pause = (paused) => {
   state.paused = paused;
-  views.story.classList.toggle("paused", paused);
-  const button = views.story.querySelector('[data-action="pause"]');
+  player.classList.toggle("paused", paused);
+  const button = player.querySelector('[data-action="pause"]');
   button.setAttribute("aria-label", paused ? "Play" : "Pause");
   button.setAttribute("aria-pressed", String(paused));
 };
@@ -359,15 +530,21 @@ const thumbs = () => {
 };
 
 const start = () => {
+  cancelAnimationFrame(state.frame);
   const asked = Number.parseInt(location.hash.slice(1), 10);
+  segmentRow.inert = false;
+  controls.inert = false;
+  state.handover = true;
   show("story");
   pause(false);
   go(Number.isFinite(asked) ? asked - 1 : 0);
+  opening.classList.remove("on");
+  setTimeout(() => opening.remove(), 900);
 };
 
 const build = (data) => {
   document.title = `AI Recap ${data.recap.year}`;
-  views.gallery.querySelector("h1").textContent = `AI Recap ${data.recap.year}`;
+  gallery.querySelector(".year").textContent = data.recap.year;
   data.cards.forEach((card, index) => {
     const number = String(index + 1).padStart(2, "0");
     const segment = document.createElement("button");
@@ -419,6 +596,7 @@ const build = (data) => {
     name.append(digits, card.label);
     const save = document.createElement("a");
     save.className = "save";
+    save.append(glyphs[3].cloneNode(true).firstElementChild);
     save.dataset.slug = card.slug;
     save.download = `${card.slug}.png`;
     save.setAttribute("aria-label", `Save card ${index + 1} as a PNG file`);
@@ -438,10 +616,10 @@ window.__airecapData = (data) => {
   state.data = data;
   build(data);
   const wait = Math.max(0, SPLASH - (performance.now() - state.opened));
-  setTimeout(start, wait);
+  setTimeout(still.matches ? start : finish, wait);
 };
 
-views.story.addEventListener("click", (event) => {
+player.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "previous") {
     previous();
@@ -454,14 +632,14 @@ views.story.addEventListener("click", (event) => {
   }
 });
 
-views.gallery.querySelector('[data-action="replay"]').addEventListener("click", () => {
+gallery.querySelector('[data-action="replay"]').addEventListener("click", () => {
   show("story");
   pause(false);
   go(0);
 });
 
 stagefield.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) {
+  if (event.button !== 0 || state.view !== "story") {
     return;
   }
   state.press = { x: event.clientX, wasPaused: state.paused };
@@ -529,8 +707,10 @@ still.addEventListener("change", () => {
   }
 });
 
+paint(ring.worlds[0][0], ring.worlds[0][1]);
 state.poll = setInterval(() => load("progress.js"), POLL);
 load("progress.js");
+state.frame = requestAnimationFrame(sweep);
 setTimeout(() => {
   if (!state.heard) {
     fail(

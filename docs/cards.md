@@ -150,10 +150,10 @@ An icon and its value share one span that does not wrap, so an icon never ends a
 
 | View | Holds |
 | --- | --- |
-| Loading | The product mark, the stage in words, a progress bar with the real fraction, and a live count of replies and commits. It shows for at least 1.2 seconds. |
+| Loading | A card in the same frame as the story cards. The ring of the cover card is the progress: it fills with rays as the command reads the logs. One sentence in the voice of the cards gives the stage and a live count. The colors travel through the color worlds of the cards. It shows for at least 1.5 seconds, then the ring becomes the ring of the cover card. |
 | Story | One card at a time, scaled to the window, on a backdrop in the color of the card. A row of 13 segments shows the position. The story moves on after 6 seconds. |
 | All cards | A grid of the 13 cards, each with a "Save PNG" link, "Play again", a link to `recap.json`, and one line about privacy |
-| Error | The message and the fix |
+| Error | A card in the same frame, with the message as its sentence and the fix under it |
 
 | Input | Action |
 | --- | --- |
@@ -170,7 +170,7 @@ Motion:
 
 - A card enters in order: the label, the sentence line by line, the numbers count up from zero, then the visual draws. Bars grow from the baseline, rays extend, calendar cells appear in date order, ranked bars grow from the left, and the radar shape grows from the center.
 - Between cards, the old card fades and moves 2% back, the new card fades in, and the backdrop color blends, in about 500 ms.
-- Only `opacity` and `transform` change. The page uses no library.
+- Only `opacity` and `transform` change. The loading card is the one exception: it also blends its colors. The page uses no library.
 - The motion rules sit in `airecap/web/page.css` under a `play` class. A card without the class shows its final state, and the PNG step never sets it.
 - With `prefers-reduced-motion`, cards change with a short fade, the numbers show their final value, and the story does not move on alone.
 

@@ -168,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
     (out / page.DATA).unlink(missing_ok=True)
     progress = Progress(out, sys.stderr)
     progress.update("read", 0.0)
-    (out / "index.html").write_text(page.index(), "utf-8")
+    (out / "index.html").write_text(page.index(options.year), "utf-8")
     if not options.no_open:
         open_page(out / "index.html")
     try:
