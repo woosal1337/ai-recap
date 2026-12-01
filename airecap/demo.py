@@ -42,7 +42,7 @@ EXTENSIONS = table(
     (".rs", 4),
 )
 PROJECTS = table(
-    ("atlas", 34),
+    ("ember", 34),
     ("harbor", 22),
     ("lumen", 15),
     ("orbit", 11),

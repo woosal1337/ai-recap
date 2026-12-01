@@ -43,5 +43,5 @@
 
 - [x] 5.1 Run `python3 tools/quality.py check`
 - [x] 5.2 Run the recap on real logs, then look at each PNG card and at the page
-- [ ] 5.3 Get a fresh review of the diff, and fix what it finds
-- [ ] 5.4 Archive this change, so the specs match the code
+- [x] 5.3 Get a fresh review of the diff, and fix what it finds
+- [x] 5.4 Archive this change, so the specs match the code
