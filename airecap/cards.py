@@ -192,12 +192,12 @@ def year_ring(
         if count:
             length, color, opacity = 26 + span * sqrt(count / peak), accent, 1.0
         elif begin <= day <= end:
-            length, color, opacity = 12, tint, 0.4
+            length, color, opacity = 26, tint, 0.5
         else:
-            length, color, opacity = 8, tint, 0.16
+            length, color, opacity = 26, tint, 0.2
         marks.append(
             f'<line {ray(cx, cy, 2 * pi * index / total, inner, inner + length)} stroke="{color}" '
-            f'stroke-opacity="{opacity}" stroke-width="3.4" stroke-linecap="round"/>'
+            f'stroke-opacity="{opacity}" stroke-width="2.4" stroke-linecap="round"/>'
         )
     for month in range(12):
         angle = 2 * pi * (month + 0.5) / 12
@@ -450,21 +450,20 @@ def ranks(items: list[dict[str, Any]]) -> str:
 
 
 def slices(items: list[tuple[str, float]], box: Box) -> list[tuple[str, float, Box]]:
-    placed = []
+    if len(items) < 2:
+        return [(name, share, box) for name, share in items]
+    total = sum(share for _, share in items) or 1
+    sums = [sum(share for _, share in items[:cut]) for cut in range(1, len(items))]
+    cut = min(range(1, len(items)), key=lambda at: abs(sums[at - 1] - total / 2))
+    part = sums[cut - 1] / total
     x, y, width, height = box
-    remaining = sum(share for _, share in items) or 1
-    for index, (name, share) in enumerate(items):
-        part = share / remaining if index < len(items) - 1 and remaining > 0 else 1
-        if width >= height:
-            cut = width * part
-            placed.append((name, share, (x, y, cut, height)))
-            x, width = x + cut, width - cut
-        else:
-            cut = height * part
-            placed.append((name, share, (x, y, width, cut)))
-            y, height = y + cut, height - cut
-        remaining -= share
-    return placed
+    if width >= height:
+        first: Box = (x, y, width * part, height)
+        second: Box = (x + width * part, y, width * (1 - part), height)
+    else:
+        first = (x, y, width, height * part)
+        second = (x, y + height * part, width, height * (1 - part))
+    return slices(items[:cut], first) + slices(items[cut:], second)
 
 
 def treemap(items: list[dict[str, Any]], theme: Theme) -> str:
