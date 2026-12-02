@@ -28,7 +28,7 @@
       "local-first",
       "data-visualization"
     ],
-    "visibility": "private",
+    "visibility": "public",
     "default_branch": "main"
   },
   "stack": {
@@ -224,7 +224,6 @@
   "foundation": {
     "template": "ege-repository-foundation",
     "version": 2,
-    "source": "woosal1337/foundation",
     "workflow_id": "create-repository",
     "workflow_version": 3
   }
