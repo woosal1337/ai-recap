@@ -4,7 +4,7 @@
 <h1 align="center">ai-recap</h1>
 <p align="center">Your year with AI, as story cards.</p>
 
-One command reads the Claude Code logs on your own machine, plays your year as a story page, and writes thirteen 9:16 cards that you can share. Nothing leaves your machine.
+One command reads the Claude Code logs on your own machine, plays your year as a story page, and writes thirteen 9:16 cards and one video that you can share. Nothing leaves your machine.
 
 ![Five of the thirteen cards, made from the built-in demo data](docs/images/cards.png)
 
@@ -30,7 +30,7 @@ cd ai-recap
 python3 -m airecap
 ```
 
-The command opens a page in your browser. The page shows the progress while the command reads your logs, then it plays your cards. The PNG cards go to `ai-recap-2026/cards/`.
+The command opens a page in your browser. The page shows the progress while the command reads your logs, then it plays your cards. The PNG cards go to `ai-recap-2026/cards/`, and the video is `ai-recap-2026/recap.mp4`.
 
 To see the cards before you run it on your logs, add `--demo`.
 
@@ -40,11 +40,13 @@ To see the cards before you run it on your logs, add `--demo`.
 
 - Thirteen cards in a fixed order: your year, time with AI, tokens, estimated spend, active days, peak hour, top model, projects, shipped commits, top tool, top language, your AI type, and a summary.
 - The same layout for everyone, so two recaps are easy to compare.
-- A story page with a loading card, transitions, and a view of all cards with a save button for each.
+- One video of the whole story, `recap.mp4`: 1080 by 1920, about 53 seconds.
+- A story page with a loading card, transitions, and a view of all cards with one "Save video" button.
 - `recap.json` with every number on the cards.
 
 ## Share your cards
 
+- `recap.mp4` is the story as one video, for Reels, TikTok, Shorts, and X. The "Save video" button on the page downloads it.
 - `13-summary.png` is the one card for a post. It holds your ten main numbers.
 - Each card is 1080 by 1920 pixels. This is the story size of Instagram, TikTok, and WhatsApp.
 - On X, attach up to four cards to one post. A tall image opens in full when a reader taps it.
@@ -93,9 +95,10 @@ To keep a full year for your next recap, add this to `~/.claude/settings.json` t
 | `--demo [full, sparse, tiny]` | Make a recap from built-in data, and read no log. |
 | `--show-projects` | Show project folder names on the cards. |
 | `--no-open` | Do not open the page. For a machine without a desktop. |
-| `--no-png` | Write the page and `recap.json` only. |
+| `--no-png` | Write the page and `recap.json` only: no PNG cards and no video. |
+| `--no-video` | Skip the video. |
 | `--no-git` | Skip the local git history. |
-| `--chrome PATH` | The Chrome or Chromium binary for the PNG cards. |
+| `--chrome PATH` | The Chrome or Chromium binary for the PNG cards and the video. |
 | `--source FOLDER` | Another Claude Code projects folder. |
 
 On the page, the arrow keys move between cards, Space pauses, G shows all cards, and Escape goes back to the story.
@@ -120,11 +123,11 @@ Obey these steps when a person asks you for their AI recap.
    ```
 
 4. If both are missing, ask the person before you install uv.
-5. Give the command a timeout of 10 minutes. A large log folder takes 1 to 3 minutes.
+5. Give the command a timeout of 10 minutes. A large log folder takes 1 to 3 minutes, and the video takes about 30 seconds more.
 6. Let the command open the page in the browser, so the person sees the progress and the story. Add `--no-open` only on a machine without a desktop.
 7. Read `recap.json` in the output folder. Do not read the log files.
 8. Tell the person these facts:
-   - The path of `index.html` and of the `cards` folder.
+   - The path of `index.html`, of the `cards` folder, and of `recap.mp4`.
    - The minutes, the tokens, the estimated spend, the active days, the commits, and the AI type.
    - The dates that the logs cover, from `first_day` and `last_day`.
 9. Give the person a short caption for the summary card. Use this form:
@@ -156,6 +159,7 @@ Rules:
 | --- | --- | --- |
 | Exit code 0, PNG cards exist | A normal run | Report as step 8 says. |
 | Exit code 0, a line about Chrome | No Chrome or Chromium on the machine | The page and `recap.json` exist. For PNG cards, run again with `--chrome PATH`. |
+| Exit code 0, a line about ffmpeg | No ffmpeg on the machine | The page and the cards exist. For the video, ask the person before you install ffmpeg, then run again. |
 | Exit code 1, "No log folder" | No Claude Code logs at `~/.claude/projects` | Ask the person for the folder, then use `--source FOLDER`. |
 | Exit code 1, "No Claude Code replies" | No log for that year | Check the year. Tell the person that Claude Code deletes old transcripts. |
 | "needs Python 3.12 or later" | An old Python | Use the uv command of step 2. |
@@ -165,6 +169,8 @@ For Claude Code, the folder `skill/` holds a skill that runs the same command. T
 ## Questions
 
 **The command found no Chrome.** You still get the page and `recap.json`. Give a Chrome, Chromium, Edge, or Brave binary with `--chrome PATH` to get the PNG cards.
+
+**The command made no video.** The video needs ffmpeg. Install it, for example with `brew install ffmpeg`, then run the command again.
 
 **The recap misses my older months.** Claude Code deleted those transcripts. Read [Keep a full year of logs](#keep-a-full-year-of-logs).
 
@@ -186,6 +192,7 @@ For Claude Code, the folder `skill/` holds a skill that runs the same command. T
 - macOS or Linux. Windows is not tested.
 - uv, or Python 3.12 or later. The command needs no packages.
 - For the PNG cards: Chrome, Chromium, Edge, or Brave. Without one, you get the page and `recap.json`.
+- For the video: ffmpeg with libx264, and one of these browsers.
 - For the page: a current Chrome, Safari, Firefox, or Edge.
 
 ## Status

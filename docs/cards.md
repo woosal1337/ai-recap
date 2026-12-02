@@ -152,7 +152,8 @@ An icon and its value share one span that does not wrap, so an icon never ends a
 | --- | --- |
 | Loading | A card in the same frame as the story cards. The ring of the cover card is the progress: it fills with rays as the command reads the logs. One sentence in the voice of the cards gives the stage and a live count. The colors travel through the color worlds of the cards. It shows for at least 1.5 seconds, then the ring becomes the ring of the cover card. |
 | Story | One card at a time, scaled to the window, on a backdrop in the color of the card. A row of 13 segments shows the position. The story moves on after 6 seconds. |
-| All cards | A grid of the 13 cards, each with a "Save PNG" link, "Play again", a link to `recap.json`, and one line about privacy |
+| All cards | A grid of the 13 cards, each with a link that opens its PNG file. One "Save video" button, "Play again", a link to `recap.json`, and one line about privacy. |
+| Film | The address `index.html#film` shows the frame of a given time, with no controls. The command uses it to render `recap.mp4`. Each card gets 4 seconds, with a fade of 0.42 seconds between two cards. |
 | Error | A card in the same frame, with the message as its sentence and the fix under it |
 
 | Input | Action |

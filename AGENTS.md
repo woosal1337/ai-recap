@@ -7,7 +7,7 @@ This file owns the guidance for every coding agent. `CLAUDE.md` imports it. Keep
 
 ## Product contract
 
-ai-recap makes a year-in-review of a person's AI coding tool use from the local logs on their own machine. It writes one HTML page with its data files `progress.js` and `recap-data.js`, `recap.json`, and thirteen 1080 by 1920 PNG cards. The page opens at the start, shows the real progress, and then plays the cards as a story. A person runs it with one command, or through the Claude Code skill in `skill/`. `--demo` makes the same output from built-in data.
+ai-recap makes a year-in-review of a person's AI coding tool use from the local logs on their own machine. It writes one HTML page with its data files `progress.js` and `recap-data.js`, `recap.json`, thirteen 1080 by 1920 PNG cards, and one video of the story, `recap.mp4`, with its download file `recap-video.js`. The page opens at the start, shows the real progress, and then plays the cards as a story. A person runs it with one command, or through the Claude Code skill in `skill/`. `--demo` makes the same output from built-in data.
 
 Limits it must never cross:
 
@@ -30,9 +30,10 @@ Limits it must never cross:
 | `airecap/page.py`, `airecap/web/` | Writes the story page and its data file. `web/` holds the page shell, its CSS, and its JavaScript |
 | `airecap/progress.py` | Writes `progress.js` for the page, and the progress line in the terminal |
 | `airecap/png.py` | Finds a local Chrome and writes one PNG for each card |
+| `airecap/film.py` | Renders the story to `recap.mp4`: frames from headless Chrome over a pipe, then ffmpeg |
 | `airecap/__main__.py` | The command line |
 
-Data flows one way: reader, then `recap.build`, then `cards.build`, then `page.data` and `png.render`. Each step reports its progress to `Progress`. Only the readers open log files and run `git`. The page reads only the files next to it, and the PNG step never sets the `play` class, so a PNG card shows its final state. A new tool gets its own reader that gives the same `Reply` records. [The data sources](docs/data-sources.md) and [the cards](docs/cards.md) hold the formats and the rules.
+Data flows one way: reader, then `recap.build`, then `cards.build`, then `page.data`, `png.render`, and `film.render`. Each step reports its progress to `Progress`. Only the readers open log files and run `git`. The page reads only the files next to it, and the PNG step never sets the `play` class, so a PNG card shows its final state. A new tool gets its own reader that gives the same `Reply` records. [The data sources](docs/data-sources.md) and [the cards](docs/cards.md) hold the formats and the rules.
 
 <!-- BEGIN:foundation -->
 ## Workflow

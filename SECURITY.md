@@ -18,7 +18,7 @@ Only the latest release gets security fixes.
 
 ai-recap reads private files on your machine: the Claude Code logs, and the git history of the repos where Claude Code worked. It protects two things.
 
-1. **Nothing leaves the machine.** The command makes no network call. The page loads no font, script, or image from the network. The step that makes the PNG cards starts a local headless browser with all host names blocked.
+1. **Nothing leaves the machine.** The command makes no network call. The page loads no font, script, or image from the network. The steps that make the PNG cards and the video start a local headless browser with all host names blocked. The video step controls the browser over a pipe, and opens no port.
 2. **No private text reaches the output.** The page, `recap.json`, `recap-data.js`, and the cards hold counts, dates, model names, tool names, and language names. They hold no prompt text, reply text, file content, file path, commit message, or email address. Project folder names stay hidden unless you pass `--show-projects`.
 
 In scope:

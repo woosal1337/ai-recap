@@ -9,6 +9,7 @@ Checked on 2026-12-02.
 | Page | Plain JavaScript and CSS in `airecap/web/`, inlined into `index.html` | | No build step and no library. [Decision 0005](decisions/0005-plain-javascript-and-css-with-biome.md) gives the reasons. |
 | Package | `pyproject.toml` with the Hatchling build backend | Hatchling 1.28.0 | `uv tool install .` or `pipx install .` gives the `airecap` command. Hatchling runs only at build time. |
 | PNG | A local Chrome or Chromium in headless mode | Any current version | `--screenshot` renders one card at 1080 by 1920. It needs no Python package. |
+| Video | The same Chrome, controlled over a pipe, and ffmpeg with libx264 | Any current version | Frame-exact pictures of the story, encoded to H.264. Both tools are optional. [Decision 0007](decisions/0007-video-from-the-command.md) gives the reasons. |
 | Format and lint | Ruff | 0.17.4 | The foundation default for Python |
 | Types | mypy | 2.4.1 | The foundation default for Python |
 | Unused code | vulture | 2.16 | The foundation default for Python |
@@ -41,6 +42,7 @@ Each screenshot uses a new temporary profile and these flags: `--headless=new`, 
 | `airecap/page.py` and `airecap/web/` | The story page and its data file |
 | `airecap/progress.py` | `progress.js` and the progress line in the terminal |
 | `airecap/png.py` | The Chrome lookup and the screenshots |
+| `airecap/film.py` | The video: the pipe to Chrome, the frames, and the ffmpeg call |
 | `airecap/__main__.py` | The command line |
 | `skill/` | The Claude Code skill. `skill/airecap` links to the package. |
 | `tests/` | The unit tests, and the layout test with its script `tests/layout.js` |
