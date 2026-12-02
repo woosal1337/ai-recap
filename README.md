@@ -1,6 +1,9 @@
-# ai-recap
+<p align="center">
+  <img src="docs/images/logo.svg" width="112" alt="The ai-recap logo: a ring of rays that grow through the year">
+</p>
+<h1 align="center">ai-recap</h1>
+<p align="center">Your year with AI, as story cards.</p>
 
-Your year with AI, as story cards.
 One command reads the Claude Code logs on your own machine, plays your year as a story page, and writes thirteen 9:16 cards that you can share. Nothing leaves your machine.
 
 ![Five of the thirteen cards, made from the built-in demo data](docs/images/cards.png)
@@ -56,6 +59,19 @@ To see the cards before you run it on your logs, add `--demo`.
 
 It never keeps prompt text, reply text, file contents, file paths, commit messages, email addresses, or repo names.
 It makes no network call. [The security policy](SECURITY.md) gives the full model.
+
+## Which AI tools
+
+Any agent that can run a shell command can make the recap for you. The recap counts only the work that Claude Code logged.
+
+| Tool | Can run the command | Is in the recap |
+| --- | --- | --- |
+| Claude Code | Yes | Yes |
+| Codex CLI, Gemini CLI, OpenCode, Pi | Yes | Not yet. These tools keep token counts on disk, and a reader for each is planned. |
+| Cursor | Yes | No. Cursor keeps no token counts on disk. |
+| Grok and other agents | Yes | No. Their log formats are not checked yet. |
+
+A machine without Claude Code logs gives the message "No log folder". `--demo` works on every machine.
 
 ## Keep a full year of logs
 
@@ -154,7 +170,7 @@ For Claude Code, the folder `skill/` holds a skill that runs the same command. T
 
 **What does the estimated spend mean?** It multiplies your token counts by the public API list prices of 2026-11-03. A Pro, Max, Team, or Enterprise plan bills differently.
 
-**Does it support other tools?** Not yet. It reads Claude Code logs. [The data sources](docs/data-sources.md) list the next readers.
+**Does it support other tools?** Read [Which AI tools](#which-ai-tools). [The data sources](docs/data-sources.md) give the log format of each tool.
 
 ## Documentation
 
