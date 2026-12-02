@@ -7,6 +7,9 @@ const TURN = 2600;
 const SETTLE = 750;
 const LONG = 150;
 const TAIL = 16;
+const FILM = { card: 4000, fade: 420, tail: 1200 };
+const FILMING = location.hash === "#film";
+const film = new Map();
 const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 const NUMBER = /^([$+−]?)(\d[\d,]*)(\.\d+)?([KMBT%]?)$/;
 
@@ -23,6 +26,7 @@ const caption = document.querySelector(".caption");
 const status = document.querySelector(".status");
 const grid = document.querySelector(".grid");
 const notice = document.querySelector(".notice");
+const clip = document.querySelector('[data-action="video"]');
 const tones = [...document.querySelectorAll(".backdrop i")];
 const glyphs = [...document.querySelector(".glyphs").content.children];
 const opening = document.querySelector(".opening");
@@ -49,6 +53,8 @@ const state = {
   data: null,
   asked: false,
   heard: false,
+  clip: "",
+  fetching: false,
   worked: false,
   ready: false,
   handover: false,
@@ -71,6 +77,7 @@ const state = {
   holdTimer: 0,
   press: null,
   counters: [],
+  ticker: 0,
   slides: [],
   segments: [],
   saves: [],
@@ -293,16 +300,23 @@ const saves = () => {
   if (!progress || !state.data) {
     return;
   }
-  const ready = progress.stage === "done" && progress.cards === state.data.cards.length;
+  const ready = progress.cards === state.data.cards.length;
   const over = progress.stage === "done" || progress.stage === "error";
   for (const link of state.saves) {
     link.hidden = over && !ready;
     link.setAttribute("aria-disabled", String(!ready));
-    link.title = ready ? "Save PNG" : "The PNG is not ready yet";
+    link.title = ready ? "Open the PNG" : "The PNG is not ready yet";
     if (ready) {
       link.href = `cards/${link.dataset.slug}.png`;
     }
   }
+  const filmed = progress.video === "ready";
+  const share = Math.min(Math.max((progress.fraction - 0.9) / 0.08, 0), 1);
+  clip.hidden = !filmed && progress.video !== "making";
+  clip.setAttribute("aria-disabled", String(!filmed));
+  clip.lastElementChild.textContent = filmed
+    ? "Save video"
+    : `Making the video ${Math.round(share * 100)}%`;
   const words = [progress.message, progress.fix].filter(Boolean).join(" ");
   notice.hidden = !words;
   write(notice, words);
@@ -318,7 +332,7 @@ window.__airecapProgress = (progress) => {
     state.target = Math.max(state.target, Math.min(progress.fraction, 0.985));
     say(progress);
   }
-  if (["story", "png", "done"].includes(progress.stage) && !state.asked) {
+  if (["story", "png", "video", "done"].includes(progress.stage) && !state.asked) {
     state.asked = true;
     load("recap-data.js");
     state.waiting = setTimeout(() => {
@@ -388,11 +402,11 @@ const lines = (card) => {
 
 const ease = (time) => 1 - (1 - time) ** 3;
 
-const count = (target, delay) => {
+const gauge = (target, delay) => {
   const final = target.textContent;
   const found = final.match(NUMBER);
   if (!found) {
-    return;
+    return null;
   }
   const [, sign, whole, fraction = "", unit] = found;
   const digits = whole + fraction;
@@ -404,31 +418,39 @@ const count = (target, delay) => {
   });
   const ghost = document.createElement("span");
   ghost.className = "ghost";
-  const counter = { target, final, frame: 0 };
-  const draw = (value) => {
-    const shown = format.format(value);
+  return (time) => {
+    const part = Math.min(Math.max((time - delay) / COUNT, 0), 1);
+    if (part >= 1) {
+      target.textContent = final;
+      return true;
+    }
+    const shown = format.format(goal * ease(part));
     ghost.textContent = digits.slice(0, Math.max(digits.length - shown.length, 0));
     target.replaceChildren(sign, ghost, shown + unit);
+    return false;
   };
-  const begin = performance.now() + delay;
-  const step = (now) => {
-    const time = Math.min(Math.max((now - begin) / COUNT, 0), 1);
-    if (time >= 1) {
-      target.textContent = final;
-      return;
+};
+
+const gauges = (card) => {
+  const found = [];
+  for (const value of card.querySelectorAll(".story b")) {
+    const word = value.querySelector(".w");
+    const line = Number(word?.style.getPropertyValue("--line") || 0);
+    if (word && !/^\d+ [A-Z]/.test(value.textContent)) {
+      found.push(gauge(word, 260 + line * 90));
     }
-    draw(goal * ease(time));
-    counter.frame = requestAnimationFrame(step);
-  };
-  draw(0);
-  counter.frame = requestAnimationFrame(step);
-  state.counters.push(counter);
+  }
+  const after = Number.parseFloat(card.style.getPropertyValue("--after")) || 600;
+  for (const value of card.querySelectorAll(".chip b, .diff b, .tile strong")) {
+    found.push(gauge(value, after));
+  }
+  return found.filter(Boolean);
 };
 
 const settle = () => {
-  for (const counter of state.counters) {
-    cancelAnimationFrame(counter.frame);
-    counter.target.textContent = counter.final;
+  cancelAnimationFrame(state.ticker);
+  for (const show of state.counters) {
+    show(Number.POSITIVE_INFINITY);
   }
   state.counters = [];
 };
@@ -446,17 +468,57 @@ const play = (card) => {
   state.handover = false;
   void card.offsetWidth;
   card.classList.add("play");
-  for (const value of card.querySelectorAll(".story b")) {
-    const word = value.querySelector(".w");
-    const line = Number(word?.style.getPropertyValue("--line") || 0);
-    if (word && !/^\d+ [A-Z]/.test(value.textContent)) {
-      count(word, 260 + line * 90);
+  state.counters = gauges(card);
+  const began = performance.now();
+  const step = (now) => {
+    const busy = state.counters.map((show) => show(now - began)).includes(false);
+    if (busy) {
+      state.ticker = requestAnimationFrame(step);
     }
+  };
+  step(began);
+};
+
+const pose = (card, time) => {
+  if (!film.has(card)) {
+    lines(card);
+    card.classList.add("play");
+    film.set(card, gauges(card));
   }
-  const after = Number.parseFloat(card.style.getPropertyValue("--after")) || 600;
-  for (const value of card.querySelectorAll(".chip b, .diff b, .tile strong")) {
-    count(value, after);
+  for (const animation of card.getAnimations({ subtree: true })) {
+    animation.pause();
+    animation.currentTime = time;
   }
+  for (const show of film.get(card)) {
+    show(time);
+  }
+};
+
+const frame = (time) => {
+  const index = Math.min(Math.floor(time / FILM.card), state.slides.length - 1);
+  const local = time - index * FILM.card;
+  state.slides.forEach((slide, place) => {
+    const under = place === index - 1 && local < FILM.fade;
+    if (place !== index && !under) {
+      slide.style.opacity = "0";
+      return;
+    }
+    const entering = place === index && index > 0;
+    slide.style.opacity = entering ? String(ease(Math.min(local / FILM.fade, 1))) : "1";
+    pose(slide.firstElementChild, under ? FILM.card + local : local);
+  });
+};
+
+const screen = () => {
+  state.view = "film";
+  app.dataset.view = "film";
+  opening.remove();
+  stopped.remove();
+  root.style.setProperty("--scale", "1");
+  window.__airecapFilm = {
+    length: state.slides.length * FILM.card + FILM.tail,
+    frame,
+  };
 };
 
 const restart = (segment) => {
@@ -515,6 +577,9 @@ const pause = (paused) => {
 };
 
 const fit = () => {
+  if (FILMING) {
+    return;
+  }
   const width = stagefield.clientWidth;
   const height = stagefield.clientHeight;
   if (width && height) {
@@ -544,6 +609,7 @@ const start = () => {
 
 const build = (data) => {
   document.title = `AI Recap ${data.recap.year}`;
+  clip.prepend(glyphs[3].cloneNode(true).firstElementChild);
   gallery.querySelector(".year").textContent = data.recap.year;
   data.cards.forEach((card, index) => {
     const number = String(index + 1).padStart(2, "0");
@@ -596,10 +662,10 @@ const build = (data) => {
     name.append(digits, card.label);
     const save = document.createElement("a");
     save.className = "save";
-    save.append(glyphs[3].cloneNode(true).firstElementChild);
+    save.append(glyphs[4].cloneNode(true).firstElementChild);
     save.dataset.slug = card.slug;
     save.download = `${card.slug}.png`;
-    save.setAttribute("aria-label", `Save card ${index + 1} as a PNG file`);
+    save.setAttribute("aria-label", `Open card ${index + 1} as a PNG file`);
     meta.append(name, save);
     item.append(thumb, meta);
     grid.append(item);
@@ -615,6 +681,10 @@ window.__airecapData = (data) => {
   clearTimeout(state.waiting);
   state.data = data;
   build(data);
+  if (FILMING) {
+    screen();
+    return;
+  }
   const wait = Math.max(0, SPLASH - (performance.now() - state.opened));
   setTimeout(still.matches ? start : finish, wait);
 };
@@ -630,6 +700,43 @@ player.addEventListener("click", (event) => {
   } else if (action === "grid") {
     show("gallery");
   }
+});
+
+const hand = () => {
+  const link = document.createElement("a");
+  link.href = state.clip;
+  link.download = `ai-recap-${state.data.recap.year}.mp4`;
+  link.click();
+};
+
+window.__airecapVideo = (encoded) => {
+  const bytes = Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(encoded)
+    : Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+  state.clip = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+  hand();
+};
+
+clip.addEventListener("click", () => {
+  if (state.clip) {
+    hand();
+    return;
+  }
+  if (state.fetching) {
+    return;
+  }
+  state.fetching = true;
+  load("recap-video.js");
+  setTimeout(() => {
+    state.fetching = false;
+    if (!state.clip) {
+      notice.hidden = false;
+      write(
+        notice,
+        "The page could not read recap-video.js. The video is the file recap.mp4 in this folder.",
+      );
+    }
+  }, PATIENCE);
 });
 
 gallery.querySelector('[data-action="replay"]').addEventListener("click", () => {
@@ -707,15 +814,19 @@ still.addEventListener("change", () => {
   }
 });
 
-paint(ring.worlds[0][0], ring.worlds[0][1]);
-state.poll = setInterval(() => load("progress.js"), POLL);
-load("progress.js");
-state.frame = requestAnimationFrame(sweep);
-setTimeout(() => {
-  if (!state.heard) {
-    fail(
-      "The page found no progress file next to it.",
-      "Run python3 -m airecap, then open the index.html that it writes.",
-    );
-  }
-}, PATIENCE);
+if (FILMING) {
+  load("recap-data.js");
+} else {
+  paint(ring.worlds[0][0], ring.worlds[0][1]);
+  state.poll = setInterval(() => load("progress.js"), POLL);
+  load("progress.js");
+  state.frame = requestAnimationFrame(sweep);
+  setTimeout(() => {
+    if (!state.heard) {
+      fail(
+        "The page found no progress file next to it.",
+        "Run python3 -m airecap, then open the index.html that it writes.",
+      );
+    }
+  }, PATIENCE);
+}

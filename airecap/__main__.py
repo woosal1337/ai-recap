@@ -6,7 +6,7 @@ import webbrowser
 from datetime import UTC, date, datetime, tzinfo
 from pathlib import Path
 
-from . import cards, claude_code, demo, git, page, png, recap
+from . import cards, claude_code, demo, film, git, page, png, recap
 from .claude_code import Reply
 from .git import Commit
 from .progress import Progress
@@ -52,6 +52,11 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
         "--no-open",
         action="store_true",
         help="do not open the page in the browser, for scripts and agents",
+    )
+    parser.add_argument(
+        "--no-video",
+        action="store_true",
+        help="skip the video of the story",
     )
     parser.add_argument(
         "--demo",
@@ -106,6 +111,39 @@ def finish(progress: Progress, index: Path, message: str, fix: str) -> int:
     return 0
 
 
+def record(
+    options: argparse.Namespace, chrome: str, out: Path, progress: Progress
+) -> tuple[str, str]:
+    if options.no_video:
+        return "", ""
+    ffmpeg = film.find_ffmpeg()
+    if ffmpeg is None:
+        return (
+            "No ffmpeg found, so no video.",
+            "Install ffmpeg, then run the command again.",
+        )
+    target = out / film.FILE
+    try:
+        film.render(
+            chrome,
+            ffmpeg,
+            out / "index.html",
+            target,
+            lambda done, total: progress.update(
+                "video", 0.9 + 0.08 * done / total, video="making"
+            ),
+        )
+        (out / page.VIDEO).write_text(page.video(target.read_bytes()), "utf-8")
+    except (OSError, subprocess.SubprocessError) as error:
+        for broken in (target, out / page.VIDEO):
+            broken.unlink(missing_ok=True)
+        progress.update("video", 0.9, video="")
+        print(f"The video failed: {error}", file=sys.stderr)
+        return "The video failed.", "Run the command again, or pass --no-video."
+    progress.update("video", 1.0, video="ready")
+    return "", ""
+
+
 def make(options: argparse.Namespace, out: Path, progress: Progress) -> int:
     replies, commits, zone = collect(options, progress)
     data = recap.build(replies, options.year, options.show_projects, zone, commits)
@@ -140,7 +178,7 @@ def make(options: argparse.Namespace, out: Path, progress: Progress) -> int:
             chrome,
             {card["slug"]: cards.page(card["slug"], card["html"]) for card in made},
             out / "cards",
-            lambda done, total: progress.update("png", 0.85 + 0.15 * done / total),
+            lambda done, total: progress.update("png", 0.85 + 0.05 * done / total),
         )
     except (OSError, subprocess.SubprocessError) as error:
         progress.fail(
@@ -148,10 +186,16 @@ def make(options: argparse.Namespace, out: Path, progress: Progress) -> int:
         )
         print(f"The PNG cards failed: {error}", file=sys.stderr)
         return 1
-    progress.update("done", 1.0, cards=len(shots))
+    progress.update("png", 0.9, cards=len(shots))
+    message, fix = record(options, chrome, out, progress)
+    progress.update("done", 1.0, message=message, fix=fix)
+    if message:
+        print(f"{message} {fix}", file=sys.stderr)
     print(index)
     for shot in shots:
         print(shot)
+    if (out / film.FILE).exists():
+        print(out / film.FILE)
     return 0
 
 
@@ -165,7 +209,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     out: Path = options.out or Path(f"ai-recap-{options.year}")
     out.mkdir(parents=True, exist_ok=True)
-    (out / page.DATA).unlink(missing_ok=True)
+    for stale in (page.DATA, page.VIDEO, film.FILE):
+        (out / stale).unlink(missing_ok=True)
     progress = Progress(out, sys.stderr)
     progress.update("read", 0.0)
     (out / "index.html").write_text(page.index(options.year), "utf-8")

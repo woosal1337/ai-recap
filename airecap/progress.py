@@ -10,6 +10,7 @@ STAGES = {
     "git": "Counting your commits",
     "story": "Drawing your cards",
     "png": "Saving the PNG cards",
+    "video": "Making the video",
     "done": "Done",
     "error": "Stopped",
 }
@@ -26,6 +27,8 @@ class Progress:
         self.fraction = 0.0
         self.replies = 0
         self.commits = 0
+        self.cards = 0
+        self.video = ""
         self.written = 0.0
 
     def update(
@@ -34,7 +37,8 @@ class Progress:
         fraction: float,
         replies: int | None = None,
         commits: int | None = None,
-        cards: int = 0,
+        cards: int | None = None,
+        video: str | None = None,
         message: str = "",
         fix: str = "",
     ) -> None:
@@ -43,6 +47,8 @@ class Progress:
         self.fraction = round(min(max(fraction, 0.0), 1.0), 3)
         self.replies = self.replies if replies is None else replies
         self.commits = self.commits if commits is None else commits
+        self.cards = self.cards if cards is None else cards
+        self.video = self.video if video is None else video
         now = time.monotonic()
         if not (moved or stage in FINAL or now - self.written >= INTERVAL):
             return
@@ -52,7 +58,8 @@ class Progress:
             "fraction": self.fraction,
             "replies": self.replies,
             "commits": self.commits,
-            "cards": cards,
+            "cards": self.cards,
+            "video": self.video,
             "message": message,
             "fix": fix,
         }

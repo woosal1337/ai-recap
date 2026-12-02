@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 from typing import Any
@@ -6,7 +7,8 @@ from . import cards
 
 WEB = Path(__file__).with_name("web")
 DATA = "recap-data.js"
-GLYPHS = ("doc", "commit", "spark", "save")
+VIDEO = "recap-video.js"
+GLYPHS = ("doc", "commit", "spark", "save", "open")
 
 
 def index(year: int) -> str:
@@ -24,6 +26,10 @@ def index(year: int) -> str:
     for slot, content in parts.items():
         shell = shell.replace(slot, content, 1)
     return shell
+
+
+def video(film: bytes) -> str:
+    return f'__airecapVideo("{base64.b64encode(film).decode()}");\n'
 
 
 def data(recap: dict[str, Any], made: list[cards.Card]) -> str:

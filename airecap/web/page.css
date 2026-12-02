@@ -401,8 +401,15 @@ a {
 }
 
 .key .when-paused,
-.button.primary svg {
+.button .solid {
   fill: currentColor;
+}
+
+.button[aria-disabled="true"] {
+  background: var(--material);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
 .when-paused,
@@ -757,6 +764,32 @@ a {
     opacity: 0;
     transform: scale(0.15);
   }
+}
+
+.app[data-view="film"] .view {
+  animation: none;
+}
+
+.app[data-view="film"] .player {
+  display: block;
+  padding: 0;
+}
+
+.app[data-view="film"] .segments,
+.app[data-view="film"] .controls {
+  display: none;
+}
+
+.app[data-view="film"] .holder {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.app[data-view="film"] .slide {
+  border-radius: 0;
+  isolation: isolate;
+  transform: none;
+  transition: none;
 }
 
 @media (max-width: 480px) {

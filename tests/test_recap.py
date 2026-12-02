@@ -438,6 +438,15 @@ class ProgressTest(unittest.TestCase):
             ("error", "It broke.", "Run it again.", 0.4),
         )
 
+    def test_keeps_the_card_count_and_the_video_state(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            progress = Progress(Path(folder), io.StringIO())
+            progress.update("png", 0.9, cards=13)
+            progress.update("video", 0.95, video="making")
+            progress.update("done", 1.0)
+            state = self.read(Path(folder))
+        self.assertEqual((state["cards"], state["video"]), (13, "making"))
+
     def test_terminal_gets_one_line_for_each_stage(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             terminal = io.StringIO()
@@ -468,6 +477,62 @@ class CommandTest(unittest.TestCase):
         self.assertTrue(data.startswith("__airecapData("))
         self.assertEqual(json.loads(data[14:-3])["cards"][0]["slug"], "01-cover")
         self.assertEqual(state["stage"], "done")
+
+    def filmed(
+        self, *argv: str, ffmpeg: str | None = "ffmpeg"
+    ) -> tuple[set[str], dict]:
+        def write(*call: object) -> None:
+            Path(str(call[3])).write_bytes(b"film")
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("airecap.png.find_chrome", return_value="chrome"),
+            mock.patch("airecap.png.render", return_value=[]),
+            mock.patch("airecap.film.find_ffmpeg", return_value=ffmpeg),
+            mock.patch("airecap.film.render", side_effect=write),
+        ):
+            code = run("--demo", "tiny", "--out", folder, *argv)
+            out = Path(folder)
+            names = {path.name for path in out.iterdir()}
+            state = json.loads((out / "progress.js").read_text()[18:-3])
+            if "recap-video.js" in names:
+                state["payload"] = (out / "recap-video.js").read_text()
+        self.assertEqual(code, 0)
+        return names, state
+
+    def test_writes_the_video_and_its_download_file(self) -> None:
+        names, state = self.filmed()
+        self.assertLessEqual({"recap.mp4", "recap-video.js"}, names)
+        self.assertEqual(state["payload"], '__airecapVideo("ZmlsbQ==");\n')
+        self.assertEqual((state["stage"], state["video"]), ("done", "ready"))
+
+    def test_a_failed_video_leaves_no_file_and_no_busy_state(self) -> None:
+        def fail(*call: object) -> None:
+            Path(str(call[3])).write_bytes(b"half")
+            call[4](1, 9)
+            raise OSError("no frames")
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch("airecap.png.find_chrome", return_value="chrome"),
+            mock.patch("airecap.png.render", return_value=[]),
+            mock.patch("airecap.film.find_ffmpeg", return_value="ffmpeg"),
+            mock.patch("airecap.film.render", side_effect=fail),
+        ):
+            code = run("--demo", "tiny", "--out", folder)
+            names = {path.name for path in Path(folder).iterdir()}
+            state = json.loads((Path(folder) / "progress.js").read_text()[18:-3])
+        self.assertEqual(code, 0)
+        self.assertFalse({"recap.mp4", "recap-video.js"} & names)
+        self.assertEqual((state["video"], state["message"]), ("", "The video failed."))
+
+    def test_skips_the_video_on_request_or_without_ffmpeg(self) -> None:
+        names, state = self.filmed("--no-video")
+        self.assertNotIn("recap.mp4", names)
+        self.assertEqual((state["video"], state["message"]), ("", ""))
+        names, state = self.filmed(ffmpeg=None)
+        self.assertNotIn("recap.mp4", names)
+        self.assertEqual(state["message"], "No ffmpeg found, so no video.")
 
     def test_opens_the_page_unless_told_not_to(self) -> None:
         with (
