@@ -1,7 +1,7 @@
 <p align="center">
   <img src="docs/images/logo.svg" width="112" alt="The ai-recap logo: a ring of rays that grow through the year">
 </p>
-<h1 align="center">ai-recap</h1>
+<h1 align="center">AI Recap</h1>
 <p align="center">Your year with AI, as story cards.</p>
 
 One command reads the Claude Code logs on your own machine, plays your year as a story page, and writes thirteen 9:16 cards and one video that you can share. Nothing leaves your machine.
